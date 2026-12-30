@@ -39,4 +39,16 @@ These boundaries describe future work. Phase 1 creates no clients, APIs, schemas
 
 ## Theme strategy
 
-The root layout sets dark mode and a default data-theme attribute. Tailwind maps semantic utilities to CSS variables in globals.css. Future collections can override those variables on html using data-theme selectors. Keep component classes stable, verify foreground contrast and keyboard focus, and preserve Base Nova tokens across themes.
+The [design system](DESIGN_SYSTEM.md) uses six root data-theme palettes. A provider-scoped Zustand store keeps manual preferences separate from temporary collection context. React Context supplies the store instance to useTheme. The root layout remains a Server Component. A small head script applies validated preferences before paint. CSS variables in src/styles feed Tailwind v4 utilities in globals.css, preserving Base Nova semantics. The /dev/themes route returns a missing page outside development.
+
+## Application shell
+
+The root layout renders one server-side AppShell inside the existing ThemeProvider. AppShell supplies the skip link, fixed ambient layer, floating header and scroll target. Pages retain their own main landmark. The shell persists across client navigation, so routes should not add their own canvas, global header or settings provider.
+
+The header reads the pathname, forwards it to NavigationItems and changes a data attribute at the scroll threshold. Navigation configuration lives in src/config/navigation.ts. A null href produces a disabled control. Add a real route before enabling a destination. The profile placeholder has no auth behavior. Mobile navigation and settings share a single controlled GameDialog. Changing its contents keeps the focus trap and scroll lock in one place.
+
+The theme selector uses the existing theme registry and calls useTheme directly. Visual preferences are a separate browser store in src/hooks/use-visual-preferences.ts. Zustand supplies the default server snapshot, then restores a validated preference object. No user data is written to the server store. System reduced motion is observed as an external signal. Effective reduction is the logical OR of the system request and the application setting.
+
+AmbientBackground controls the presence of the static lighting and grid layers and mounts ParticleField only when movement is allowed. The canvas effect owns the animation frame, ResizeObserver and visibility listener. It preallocates 45 points, draws 12 below 640px, 25 below 1024px and 45 at larger widths. Canvas pixel density is capped at 1.5. The draw loop targets at most 30 paints per second, uses elapsed time capped at 100ms and resets its clock after tab suspension. Two translucent circles provide depth without blur filters. Theme changes refresh the resolved particle color. Cleanup cancels scheduled work and detaches listeners.
+
+The development shell preview is gated by a development-only import. Its static panels remain Server Components and its live controls are isolated in a client module. Production requests follow the not-found path.

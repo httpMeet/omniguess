@@ -1,0 +1,40 @@
+@utility type-display {
+  @apply font-display font-bold;
+  font-size: clamp(2rem, 5vw, 4.5rem);
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+@utility type-h1 {
+  @apply font-heading font-semibold;
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+}
+@utility type-h2 {
+  @apply font-heading font-semibold;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  line-height: 1.2;
+}
+@utility type-h3 {
+  @apply font-heading text-xl font-semibold;
+}
+@utility type-body-lg {
+  @apply font-sans text-lg;
+}
+@utility type-body {
+  @apply font-sans text-base;
+}
+@utility type-body-sm {
+  @apply font-sans text-sm;
+}
+@utility type-caption {
+  @apply font-sans text-xs;
+}
+@utility type-label {
+  @apply font-mono text-xs tracking-widest uppercase;
+}
+@utility type-score {
+  @apply font-mono font-medium tabular-nums;
+  font-size: clamp(1.5rem, 4vw, 3rem);
+  line-height: 1.15;
+}
