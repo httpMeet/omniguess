@@ -2,6 +2,9 @@
 
 - [x] Phase 01 - Project architecture and foundation
 - [ ] Phase 02 - Design system and dynamic themes
+  - [x] Phase 2A — Design tokens and themes
+  - [ ] Phase 2B — Reusable UI components
+  - [ ] Phase 2C — Background effects and navigation
 - [ ] Phase 03 - Homepage and collection selection
 - [ ] Phase 04 - Database architecture and Supabase
 - [ ] Phase 05 - Alien dataset and media management

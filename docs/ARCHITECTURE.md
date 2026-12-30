@@ -39,4 +39,4 @@ These boundaries describe future work. Phase 1 creates no clients, APIs, schemas
 
 ## Theme strategy
 
-The root layout sets dark mode and a default data-theme attribute. Tailwind maps semantic utilities to CSS variables in globals.css. Future collections can override those variables on html using data-theme selectors. Keep component classes stable, verify foreground contrast and keyboard focus, and preserve Base Nova tokens across themes.
+The [design system](DESIGN_SYSTEM.md) uses six root data-theme palettes. A provider-scoped Zustand store keeps manual preferences separate from temporary collection context. React Context supplies the store instance to useTheme. The root layout remains a Server Component. A small head script applies validated preferences before paint. CSS variables in src/styles feed Tailwind v4 utilities in globals.css, preserving Base Nova semantics. The /dev/themes route returns a missing page outside development.

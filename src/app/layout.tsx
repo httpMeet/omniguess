@@ -1,7 +1,17 @@
 import { site } from '@/config/site';
 import type { Metadata } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
+import { Geist, Geist_Mono, Orbitron, Space_Grotesk } from 'next/font/google';
+import { ThemeProvider } from '@/components/providers/theme-provider';
+import { themeScript } from '@/config/themes';
 import './globals.css';
+
+const orbitron = Orbitron({ variable: '--font-orbitron', subsets: ['latin'], weight: '700' });
+const space = Space_Grotesk({
+  variable: '--font-space',
+  subsets: ['latin'],
+  weight: '600',
+  preload: false,
+});
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -20,9 +30,16 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
     <html
       lang={site.language}
       data-theme="default"
-      className={`${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}
+      suppressHydrationWarning
+      className={`${geistSans.variable} ${geistMono.variable} ${orbitron.variable} ${space.variable} dark h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col">{children}</body>
+      {/* Only the html theme attribute changes before hydration. */}
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
+      <body className="flex min-h-full flex-col">
+        <ThemeProvider>{children}</ThemeProvider>
+      </body>
     </html>
   );
 }

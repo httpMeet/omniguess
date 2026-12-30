@@ -1,0 +1,85 @@
+:root {
+  --palette-default: #39ff14;
+  --palette-classic: #8bff00;
+  --palette-alien-force: #00ff88;
+  --palette-ultimate-alien: #00d9ff;
+  --palette-omniverse: #b6ff00;
+  --palette-master-control: #a855f7;
+}
+:root,
+html[data-theme='default'] {
+  --primary: var(--palette-default);
+  --background: #050805;
+  --surface: #0d140f;
+  --foreground: #f4fff4;
+}
+html[data-theme='classic'] {
+  --primary: var(--palette-classic);
+  --background: #071005;
+  --surface: #101b0a;
+  --foreground: #f5ffe8;
+}
+html[data-theme='alien-force'] {
+  --primary: var(--palette-alien-force);
+  --background: #03100b;
+  --surface: #081e16;
+  --foreground: #eafff5;
+}
+html[data-theme='ultimate-alien'] {
+  --primary: var(--palette-ultimate-alien);
+  --background: #030b14;
+  --surface: #081827;
+  --foreground: #eafbff;
+}
+html[data-theme='omniverse'] {
+  --primary: var(--palette-omniverse);
+  --background: #101405;
+  --surface: #1a210b;
+  --foreground: #f8ffe9;
+}
+html[data-theme='master-control'] {
+  --primary: var(--palette-master-control);
+  --background: #0c0514;
+  --surface: #190d27;
+  --foreground: #faf0ff;
+}
+
+:root {
+  --background-elevated: color-mix(in srgb, var(--surface) 65%, var(--background));
+  --surface-elevated: color-mix(in srgb, var(--surface) 94%, var(--foreground));
+  --primary-foreground: var(--background);
+  --secondary: color-mix(in srgb, var(--primary) 68%, var(--foreground));
+  --secondary-foreground: var(--background);
+  --muted-foreground: color-mix(in srgb, var(--foreground) 68%, var(--surface));
+  --border: color-mix(in srgb, var(--surface) 86%, var(--foreground));
+  --input: color-mix(in srgb, var(--surface) 48%, var(--foreground));
+  --highlight: color-mix(in srgb, var(--primary) 64%, var(--foreground));
+  --ring: var(--highlight);
+  --success: #63edaa;
+  --warning: #ffca65;
+  --information: #75cbff;
+  --destructive: #ff909c;
+
+  /* Decorative effects */
+  --glow: var(--primary);
+  --glow-subtle: color-mix(in srgb, var(--glow) 14%, transparent);
+  --glow-strong: color-mix(in srgb, var(--glow) 42%, transparent);
+  --grid: color-mix(in srgb, var(--primary) 16%, transparent);
+  --particle: var(--highlight);
+  --panel: var(--surface);
+  --panel-border: color-mix(in srgb, var(--primary) 24%, var(--border));
+
+  /* Stable feedback across collections */
+  --match-exact: var(--success);
+  --match-partial: var(--warning);
+  --match-incorrect: var(--destructive);
+  --attribute-unknown: #b6bfd2;
+  --attribute-higher: var(--information);
+  --attribute-lower: #c9a7ff;
+}
+
+html[data-theme='default'] {
+  --secondary: #16a34a;
+  --muted-foreground: #94a39a;
+  --border: #203326;
+}
