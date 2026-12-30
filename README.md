@@ -1,36 +1,46 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# OmniGuess
 
-## Getting Started
+OmniGuess is an alien guessing game in development. Phase 1 provides a temporary status page, a dark theme and route fallbacks. Gameplay and accounts are planned in the [roadmap](docs/ROADMAP.md).
 
-First, run the development server:
+## Stack
 
-```bash
+- Next.js 16 App Router, React 19, strict TypeScript and npm
+- Tailwind CSS 4 with Turbopack, shadcn/ui Base Nova, Base UI, Geist and Lucide React
+- ESLint, Prettier and Tailwind class sorting
+- Installed for later phases — Supabase PostgreSQL, Auth and Storage via Supabase JS and SSR, Zustand, Zod, Motion and Howler.js
+
+## Local setup
+
+Use Node.js 22 or newer and npm. From the repository root, install the locked packages and start development.
+
+```sh
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [localhost:3000](http://localhost:3000). Edit `src/app/page.tsx` for the temporary page. The initial compilation and production build need access to Google Fonts for Geist.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Environment
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+No environment file or credentials are required. To change the metadata base URL, copy the template with `cp .env.example .env.local`, set `NEXT_PUBLIC_APP_URL` to an absolute URL and restart development. The default is `http://localhost:3000`.
 
-## Learn More
+Leave `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` empty in Phase 1. All `NEXT_PUBLIC_` values are public. Keep `SUPABASE_SECRET_KEY` server-only and out of version control. There is no database connection.
 
-To learn more about Next.js, take a look at the following resources:
+## Commands
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| npm run      | Purpose                                        |
+| ------------ | ---------------------------------------------- |
+| dev          | Start development with hot reload              |
+| build        | Compile the production application             |
+| start        | Serve a completed production build             |
+| lint         | Check ESLint rules                             |
+| lint:fix     | Apply available ESLint fixes                   |
+| format       | Format files and sort Tailwind classes         |
+| format:check | Check formatting without writing               |
+| typecheck    | Generate App Router types and check TypeScript |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Project structure
 
-## Deploy on Vercel
+`src/app` owns routes and styling. `src/config` holds site metadata. Shared UI belongs in `src/components` and domain code in `src/features`. Shared support folders include `constants`, `hooks`, `lib`, `services`, `stores`, `types` and `data` under `src`. Public media belongs in `public/images` and `public/audio`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Read the [architecture](docs/ARCHITECTURE.md) and [development workflow](docs/DEVELOPMENT.md) before contributing.
