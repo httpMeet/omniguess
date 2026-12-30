@@ -178,3 +178,23 @@ Import each named primitive from the indicated module. Prefer the shared pattern
 | @/components/ui/dialog   | Controlled or uncontrolled modal. `<Dialog open={open} onOpenChange={setOpen}><DialogContent><DialogTitle>Review</DialogTitle><DialogDescription>Read the sample.</DialogDescription></DialogContent></Dialog>` | Client primitive. Provide an accessible title, close action and focus return target.   |
 | @/components/ui/tooltip  | Supplementary text with trigger, side, align and optional TooltipProvider delay. `<Tooltip><TooltipTrigger render={<Button>Save</Button>} /><TooltipContent>Save locally</TooltipContent></Tooltip>`            | Client primitive. Use a focusable trigger with its own name.                           |
 | @/components/ui/switch   | Binary control with size, checked, defaultChecked, disabled and onCheckedChange. `<Switch aria-label="Labels" />`                                                                                               | Client primitive. Prefer SettingSwitch for a visible label and description.            |
+
+## Application shell and navigation
+
+- `@/components/layout/app-shell` exports AppShell. The root layout already supplies `<AppShell>{children}</AppShell>`. Keep one main landmark per page and let the shell own the skip target and safe-area spacing.
+- `@/components/layout/floating-navbar` exports FloatingNavbar. This client header uses NavigationItems from `@/components/layout/navigation-items` for both layouts. Pass pathname and an optional onNavigate callback to the latter. The mobile callback dismisses the menu. Future routes stay disabled until configured.
+- `@/components/shared/theme-selector` exports ThemeSelector. Render `<ThemeSelector />` under ThemeProvider. The Base UI radio menu supports keyboard movement, selection and Escape. The checkmark reflects manual preference or Automatic, including when both resolve to the same palette.
+- `@/components/shared/settings-dialog` exports SettingsDialog. The header passes pathname. A single trigger opens visual settings on desktop and the navigation menu on mobile. The menu opens settings in place. Switches apply immediately. Done dismisses the dialog and focus returns to the trigger.
+- `@/components/background/ambient-background` exports AmbientBackground. It owns ParticleField from `@/components/background/particle-field`. Both are client components with no required props. The shell provides decorative semantics and pointer isolation. Never put interactive content inside them.
+
+### Page entrance
+
+Use `PageEntrance` from `@/components/layout/page-entrance` around a short section of server-rendered content. It accepts children, className and an optional preset. The default is fadeUp. Other presets are fadeIn, scaleIn, dialog and menu. The client wrapper leaves server content readable before hydration.
+
+```tsx
+<PageEntrance preset="fadeUp">
+  <h1 className="type-h1">Preview</h1>
+</PageEntrance>
+```
+
+Read `useVisualPreferences()` from `@/hooks/use-visual-preferences` in interactive components. It returns preferences, update, reset, systemReduced and reduced. Use reduced to gate motion. Call `update('grid', false)` to hide the grid or `reset()` to restore only visual defaults.

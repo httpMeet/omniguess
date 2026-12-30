@@ -95,3 +95,28 @@ To add a theme, append a unique kebab-case ID, name and description to src/confi
 ## Component library
 
 See [the component reference](COMPONENTS.md) for APIs, supported states and interaction conventions. The [development showcase](http://localhost:3000/dev/components) combines the primitives in a local signal monitor and exposes each component category. Check keyboard navigation, touch sizing, long content, reduced motion and all six palettes when changing shared controls.
+
+## Shell, visual preferences and motion
+
+The floating header uses the content width token, safe-area offsets, a solid fallback and a translucent surface where backdrop filtering is available. The compact layout applies below 64rem. Reserve the shell clearance when adding anchor targets. Keep the skip link first in the tab order.
+
+The semantic background is the base. Ambient light uses a restrained radial mix of the glow token. The grid uses the grid token, a responsive cell size and a static edge mask. Particle color comes from the particle token. All decorative layers are fixed behind content and ignore pointer input. Keep disabled layers unmounted.
+
+Use the palette button to switch between Automatic and any registered theme. Automatic follows the current collection context. An explicit Default choice pins the default palette. Resetting visual preferences preserves this distinction.
+
+The visual store uses `omniguess.visual-preferences`. Its complete default JSON shape is shown below.
+
+```json
+{
+  "particles": true,
+  "grid": true,
+  "glow": true,
+  "reduceMotion": false
+}
+```
+
+Invalid JSON, invalid field types and incomplete objects fall back to defaults. Denied storage leaves the current session interactive. Reset removes this key only. While the OS requests reduced motion, the switch is checked and disabled. The saved app preference takes effect again when the system request ends. The particles switch remembers the user's choice while rendering is suspended.
+
+Use the entrances and interactions in src/config/animations.ts. Fade in, fade up, scale in, dialog and menu entrances affect opacity and transforms. Hover lifts an element slightly and press reduces scale. Read duration tokens through motionDuration in browser effects. Use the existing Base UI open and close transitions on actual dialogs. Avoid stacking entrance effects or remounting routes to replay motion. Reduced motion turns off particles, CSS transitions, decorative animations and Motion samples.
+
+Inspect [the shell preview](http://localhost:3000/dev/shell) at phone and desktop widths. Check Tab and Shift+Tab around the fixed header, Escape recovery, scrolling inside short dialogs and the reduced-motion system override.

@@ -15,6 +15,7 @@ export const site = {
   metadata: {
     metadataBase: url,
     applicationName: name,
+    icons: { icon: '/images/icons/omniguess.svg' },
     title: { default: name, template: `%s | ${name}` },
     description,
   } satisfies Metadata,

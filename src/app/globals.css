@@ -126,29 +126,6 @@
   }
 }
 
-.status-screen {
-  background: radial-gradient(
-    ellipse 32rem 25rem at 50% 42%,
-    color-mix(in srgb, var(--secondary) 10%, transparent),
-    transparent
-  );
-}
-
-.status-screen::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image:
-    linear-gradient(var(--border) 1px, transparent 1px),
-    linear-gradient(90deg, var(--border) 1px, transparent 1px);
-  background-size: 3rem 3rem;
-  background-position: center;
-  mask-image: radial-gradient(ellipse 29rem 24rem, black, transparent);
-  opacity: 0.32;
-  z-index: -1;
-}
-
 :focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 4px;
@@ -161,5 +138,67 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0s !important;
     scroll-behavior: auto !important;
+  }
+}
+
+:root {
+  --nav-top: calc(env(safe-area-inset-top) + clamp(0.75rem, 2vw, 1.5rem));
+  --nav-clearance: calc(var(--nav-top) + 5.75rem);
+  scroll-padding-top: var(--nav-clearance);
+}
+
+.floating-bar {
+  top: var(--nav-top);
+  left: max(env(safe-area-inset-left), clamp(0.5rem, 3vw, 3rem));
+  right: max(env(safe-area-inset-right), clamp(0.5rem, 3vw, 3rem));
+}
+#page-content {
+  padding: var(--nav-clearance) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+#page-content:focus {
+  outline: none;
+}
+.ambient-light {
+  background: radial-gradient(
+    ellipse 55% 60% at 50% 45%,
+    color-mix(in srgb, var(--glow) 8%, transparent),
+    transparent
+  );
+}
+.ambient-grid {
+  --cell: clamp(2.25rem, 5vw, 4rem);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: var(--cell) var(--cell);
+  background-position: center;
+  opacity: 0.38;
+  mask-image: radial-gradient(ellipse at center, black 20%, transparent 85%);
+}
+
+.shell-menu[data-open] {
+  animation: menu-in var(--duration-fast) var(--ease-interface);
+}
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+html[data-reduce-motion] *,
+html[data-reduce-motion] *::before,
+html[data-reduce-motion] *::after {
+  animation-duration: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0s !important;
+  scroll-behavior: auto !important;
+}
+html[data-reduce-motion] button {
+  translate: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  button {
+    translate: none !important;
   }
 }

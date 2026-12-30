@@ -1,3 +1,4 @@
+import { AppShell } from '@/components/layout/app-shell';
 import { site } from '@/config/site';
 import type { Metadata } from 'next';
 import { Geist, Geist_Mono, Orbitron, Space_Grotesk } from 'next/font/google';
@@ -38,7 +39,9 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="flex min-h-full flex-col">
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          <AppShell>{children}</AppShell>
+        </ThemeProvider>
       </body>
     </html>
   );
