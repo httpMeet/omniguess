@@ -91,3 +91,7 @@ The server emits the default palette. A synchronous head script checks IDs again
 Maintain 4.5:1 for normal text and 3:1 for large text, meaningful boundaries and focus indicators. Give each comparison a text label or recognizable icon with an accessible name. Keep keyboard focus visible. Test reduced motion, 320px widths and zoom. Pair bright actions with their dark foreground.
 
 To add a theme, append a unique kebab-case ID, name and description to src/config/themes.ts. The union, validation, bootstrap allowlist and preview choices follow this registry. Add its palette variable and html selector to src/styles/themes.css. Keep feedback colors unchanged. Update the table above, check computed contrast across states, reload a manual choice, test automatic fallback and verify that the production preview returns 404.
+
+## Component library
+
+See [the component reference](COMPONENTS.md) for APIs, supported states and interaction conventions. The [development showcase](http://localhost:3000/dev/components) combines the primitives in a local signal monitor and exposes each component category. Check keyboard navigation, touch sizing, long content, reduced motion and all six palettes when changing shared controls.
