@@ -4,6 +4,7 @@ export type SupabaseTarget = 'local' | 'hosted';
 export const EXPECTED_LOCAL_API_ORIGIN: string;
 export const LOOPBACK_HOSTNAMES: ReadonlySet<string>;
 export const MANAGED_ENV_KEYS: readonly string[];
+export const OPTIONAL_MANAGED_ENV_KEYS: readonly string[];
 
 export function isLoopbackUrl(value: string): boolean;
 export function decodeJwtRole(value: string): {

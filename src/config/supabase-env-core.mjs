@@ -6,7 +6,10 @@ export const MANAGED_ENV_KEYS = [
   'NEXT_PUBLIC_SUPABASE_URL',
   'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY',
   'SUPABASE_SECRET_KEY',
+  'GUEST_COOKIE_SECRET',
 ];
+
+export const OPTIONAL_MANAGED_ENV_KEYS = ['GUEST_COOKIE_PREVIOUS_SECRET'];
 
 export function isLoopbackUrl(value) {
   try {
@@ -220,9 +223,9 @@ export function validateServerEnvObject(env, options = {}) {
 
 export function detectConflictingOverrides(fileEnv, processEnv) {
   const conflicts = [];
-  for (const key of MANAGED_ENV_KEYS) {
+  for (const key of [...MANAGED_ENV_KEYS, ...OPTIONAL_MANAGED_ENV_KEYS]) {
     const procVal = processEnv[key];
-    const fileVal = fileEnv.get(key);
+    const fileVal = fileEnv.get(key) ?? '';
     if (typeof procVal === 'string' && procVal.trim() !== '' && procVal.trim() !== fileVal) {
       conflicts.push(key);
     }

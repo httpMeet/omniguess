@@ -6,6 +6,7 @@ import {
   detectConflictingOverrides,
   validateServerEnvObject,
 } from '../src/config/supabase-env-core.mjs';
+import { validateGuestSecrets } from '../src/features/guest/server/guest-token-core.mjs';
 
 const DEV_ENV_PATH = path.resolve(process.cwd(), '.env.development.local');
 const SENSITIVE_ENV_FILES = ['.env.local', '.env.development.local', '.env.production.local'];
@@ -52,10 +53,19 @@ function main() {
   const conflicts = detectConflictingOverrides(fileEnv, process.env);
   const envObj = Object.fromEntries(fileEnv.entries());
   const validation = validateServerEnvObject(envObj, { nodeEnv: 'development' });
+  const guestValidation = validateGuestSecrets(
+    fileEnv.get('GUEST_COOKIE_SECRET'),
+    fileEnv.get('GUEST_COOKIE_PREVIOUS_SECRET'),
+  );
   const isLocalTarget = fileEnv.get('SUPABASE_TARGET') === 'local';
 
   const ok =
-    missing.length === 0 && conflicts.length === 0 && validation.ok && isLocalTarget && gitIgnored;
+    missing.length === 0 &&
+    conflicts.length === 0 &&
+    validation.ok &&
+    guestValidation.ok &&
+    isLocalTarget &&
+    gitIgnored;
 
   console.log('Diagnostic mode: Offline configuration validation (live stack not queried)');
   console.log(`Supabase target: ${isLocalTarget ? 'Local' : 'Invalid'}`);
@@ -66,6 +76,9 @@ function main() {
     `Process env overrides: ${conflicts.length === 0 ? 'None conflicting' : `Conflict (${conflicts.join(', ')})`}`,
   );
   console.log(`Validation result: ${validation.ok ? 'Passed' : `Failed (${validation.error})`}`);
+  console.log(
+    `Guest cookie secret: ${guestValidation.ok ? 'Passed' : `Failed (${guestValidation.error})`}`,
+  );
   console.log(`Git ignore protection: ${gitIgnored ? 'Passed' : 'Failed'}`);
   console.log(`Configuration validation: ${ok ? 'Passed' : 'Failed'}`);
 

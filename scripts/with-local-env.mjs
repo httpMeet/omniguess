@@ -3,11 +3,55 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   MANAGED_ENV_KEYS,
+  OPTIONAL_MANAGED_ENV_KEYS,
   detectConflictingOverrides,
   validateServerEnvObject,
 } from '../src/config/supabase-env-core.mjs';
+import { validateGuestSecrets } from '../src/features/guest/server/guest-token-core.mjs';
 
 const DEV_ENV_PATH = path.resolve(process.cwd(), '.env.development.local');
+const BUILD_ID_PATH = path.resolve(process.cwd(), '.next', 'BUILD_ID');
+const BUILD_META_PATH = path.resolve(process.cwd(), '.next', 'omniguess-build-target.json');
+
+function clearBuildMeta() {
+  if (fs.existsSync(BUILD_META_PATH)) {
+    fs.unlinkSync(BUILD_META_PATH);
+  }
+}
+
+function writeLocalBuildMeta() {
+  if (!fs.existsSync(BUILD_ID_PATH)) return;
+  const buildId = fs.readFileSync(BUILD_ID_PATH, 'utf8').trim();
+  if (!buildId) return;
+  fs.writeFileSync(
+    BUILD_META_PATH,
+    `${JSON.stringify({ target: 'local', buildId }, null, 2)}\n`,
+    'utf8',
+  );
+}
+
+function verifyLocalBuildMeta() {
+  if (!fs.existsSync(BUILD_ID_PATH) || !fs.existsSync(BUILD_META_PATH)) {
+    console.error(
+      'Missing local build identification metadata. Run `npm run build:local` before `npm run start:local`.',
+    );
+    process.exit(1);
+  }
+  const actualBuildId = fs.readFileSync(BUILD_ID_PATH, 'utf8').trim();
+  let meta;
+  try {
+    meta = JSON.parse(fs.readFileSync(BUILD_META_PATH, 'utf8'));
+  } catch {
+    console.error('Corrupt build identification metadata. Run `npm run build:local`.');
+    process.exit(1);
+  }
+  if (meta?.target !== 'local' || meta?.buildId !== actualBuildId) {
+    console.error(
+      'Existing .next build is not a matching local build (hosted, unidentified, or stale). Run `npm run build:local`.',
+    );
+    process.exit(1);
+  }
+}
 
 function loadEnvMap(filePath) {
   if (!fs.existsSync(filePath)) return null;
@@ -64,9 +108,35 @@ function main() {
     process.exit(1);
   }
 
+  const guestValidation = validateGuestSecrets(
+    fileEnv.get('GUEST_COOKIE_SECRET'),
+    fileEnv.get('GUEST_COOKIE_PREVIOUS_SECRET'),
+  );
+  if (!guestValidation.ok) {
+    console.error(`Local guest secret validation failed: ${guestValidation.error}`);
+    process.exit(1);
+  }
+
   const childEnv = { ...process.env };
   for (const key of MANAGED_ENV_KEYS) {
     childEnv[key] = fileEnv.get(key);
+  }
+  for (const key of OPTIONAL_MANAGED_ENV_KEYS) {
+    const val = fileEnv.get(key);
+    // Explicitly inject empty string when absent locally so lower-priority .env.local
+    // cannot populate it during Next.js environment loading.
+    childEnv[key] = val ? val : '';
+  }
+
+  const isBuildCmd = args.includes('build');
+  const isStartCmd = args.includes('start');
+
+  if (isStartCmd) {
+    verifyLocalBuildMeta();
+  }
+  if (isBuildCmd) {
+    // Invalidate stale marker BEFORE starting build so a failed build never leaves a misleading marker.
+    clearBuildMeta();
   }
 
   const child = spawn(args[0], args.slice(1), {
@@ -87,6 +157,9 @@ function main() {
     if (signal) {
       process.kill(process.pid, signal);
     } else {
+      if (isBuildCmd && code === 0) {
+        writeLocalBuildMeta();
+      }
       process.exit(code ?? 1);
     }
   });
