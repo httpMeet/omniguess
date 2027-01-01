@@ -1,70 +1,94 @@
 # OmniGuess Game Rules
 
-This document records the finalized gameplay rules for OmniGuess alongside configurable proposals awaiting final review.
+This document records the **approved gameplay rules** for OmniGuess (finalized in Phase 4C.1). Note: these rules govern backend and database design; unimplemented gameplay features are not yet exposed in the UI.
 
-## Confirmed Rules
+## Approved Decisions (`D1–D12`)
 
-### Daily Challenge
+### D1 — Guest Identity
 
-- One mystery alien per collection per UTC day.
-- Every player within the same collection receives the same mystery alien for that UTC day.
-- Maximum of **10 guesses** per daily challenge.
-- Optional progressive hints (unlocked after **3** and **5** incorrect guesses).
-- Stopwatch tracks completion time **without** a countdown or forced timeout.
-- Daily streak tracking.
-- Global leaderboard for authenticated players.
-- Local rankings for guests.
-- Resets daily at **00:00:00 UTC**.
+- Custom server-issued guest sessions stored in `private.guest_sessions` using secure `HttpOnly`, `SameSite=Lax`, `Secure` signed cookies and server-side verification.
+- Clients never supply raw `guest_session_id` values.
 
-### Unlimited Mode
+### D2 — Progressive Hints (All Optional)
 
-- Random mystery alien each round.
-- Unlimited rounds with immediate replay.
-- Maximum of **10 guesses** per round.
-- Optional progressive hints (unlocked after **3** and **5** incorrect guesses).
-- Stopwatch tracks completion time **without** a countdown or forced timeout.
-- Local rankings and personal statistics.
-- Does **not** contribute to the global leaderboard.
-- Does **not** contribute to daily streaks.
+- **3 incorrect guesses**: Small hint (`-50` points if revealed)
+- **5 incorrect guesses**: Detailed hint (`-75` points if revealed)
+- **7 incorrect guesses**: Silhouette (`-100` points if revealed)
+- **9 incorrect guesses**: First letter (`-125` points if revealed)
+- **10 incorrect guesses**: Game over (`final_score = 0`)
+- Hints are **never** automatically revealed; only explicitly revealed hints incur penalties.
 
-### Collection Eligibility
+### D3 — Scoring Formula
 
-- Each era collection includes every eligible transformation appearing within that series.
-- Ultimate transformations are separate entries.
-- **Master Control** combines all four primary collections.
-- Cross-series duplicate entries will be deduplicated in Master Control when the alien dataset is introduced.
+| Event                       | Score Effect |
+| --------------------------- | ------------ |
+| Starting score              | `1000`       |
+| Each incorrect guess        | `-70`        |
+| Small hint revealed         | `-50`        |
+| Detailed hint revealed      | `-75`        |
+| Silhouette revealed         | `-100`       |
+| First letter revealed       | `-125`       |
+| First-attempt victory bonus | `+250`       |
+| Lost game                   | `0`          |
 
-### Guest Access
+- Minimum final score: **`0`**
+- Maximum final score: **`1250`** (first-attempt win with 0 hints revealed)
+- Elapsed time does **not** directly reduce points.
 
-- Players can access both Daily Challenge and Unlimited Mode without signing up.
-- Guests receive local rankings and local personal statistics.
-- Authenticated accounts will enable global daily leaderboard participation and synced streaks in future phases.
+### D4 — Ranking Tie-Breakers
 
-### Confirmed Hint Thresholds
+Competitive ranking order (applied identically across Daily leaderboards):
 
-- **3 incorrect guesses**: Small hint becomes available (optional).
-- **5 incorrect guesses**: Detailed hint becomes available (optional).
+1. Higher `final_score`
+2. Fewer `guesses_used`
+3. Fewer `hints_revealed`
+4. Lower `elapsed_ms`
 
-### Stopwatch Behavior
+If two results are identical on all four criteria, they share the same competitive rank; deterministic display ordering breaks visual ties by `(completed_at ASC, id ASC)` without altering rank.
 
-- Completion time is measured upward from round start.
-- There is no countdown timer and no timeout during gameplay.
-- The daily reset countdown shown on the mode selection screen indicates only when the next UTC daily challenge becomes available; it is informational and separate from the gameplay stopwatch.
+### D5 — Streaks
 
-## Proposed Defaults (Awaiting Final Approval)
+- Derive streaks from completed daily `private.game_results` initially.
+- Introduce maintained summary table (`private.user_streaks`) only when query volume justifies it (Phase 13).
 
-The following additional hint thresholds are configured as disabled/unconfirmed defaults in `src/features/game/config/game-rules.ts` and are **hidden from player-facing instructions** until approved:
+### D6 — Midnight UTC Rollover
 
-- **7 incorrect guesses**: Silhouette hint.
-- **9 incorrect guesses**: First letter hint.
+- Existing active daily sessions receive a **maximum 30-minute grace period** after `00:00:00 UTC`.
+- New daily sessions started after `00:00:00 UTC` always use the new day's challenge.
+- A previous day's session retains its original `challenge_date`, `rule_version`, and `dataset_version`.
 
-## Future Server-Side Responsibilities
+### D7 — Unlimited Session Inactivity
 
-When backend persistence and gameplay are implemented (Phase 4+):
+- Inactive unlimited sessions expire after **30 days** of inactivity (measured from `last_activity_at`, updated only on real gameplay actions — never passive page refreshes).
 
-- Select and protect the daily mystery alien on the server per collection and UTC date.
-- Validate session ownership, guesses, and duplicate submissions server-side.
-- Enforce hint unlock thresholds on the server before releasing hint content.
-- Calculate authoritative scores, streaks, and completion times on the server.
-- Restrict global leaderboard writes to verified server results with Supabase RLS.
-- Never expose secret answers or private keys to client bundles or responses.
+### D8 — Guest Identity Inactivity
+
+- Unused guest sessions expire after **30 days** of inactivity (`last_seen_at`).
+
+### D9 — Raw Guess History Retention
+
+- Retain raw `private.game_guesses` history for **90 days** after session completion.
+- Preserve non-identifying aggregate historical statistics (`private.game_results`) separately.
+
+### D10 — Daily Challenge Generation
+
+- Rolling **30-day** UTC generation window.
+- Avoid consecutive repeated targets per collection when possible.
+
+### D11 — Variable Height Comparisons
+
+- Use **range-overlap comparison** (`[height_cm, height_max_cm]`).
+- Return **Unknown** when reliable comparison data is unavailable.
+
+### D12 — Insufficient Eligible Aliens
+
+- Skip affected dates, mark the generation batch `partial` with a safe diagnostic `error_summary`, and retry missing dates on subsequent runs.
+
+## Additional Approved Rules
+
+- **Stopwatch**: Server-authoritative wall-clock stopwatch (`now() - started_at` in `BIGINT` ms) with no countdown timeout.
+- **Global Leaderboard Eligibility**: Registered daily **victories** only (`is_eligible_for_global = true`).
+- **Guest Origin**: Guest-originated rounds **never** become globally competitive, even after guest→account conversion (`is_guest_origin = true` is immutable).
+- **Guest Conversion Conflicts**: Preserve existing registered daily results; never overwrite them with guest rounds; prevent duplicate rewards.
+- **Collection Rules**: Every eligible transformation appearing in a series is included; ultimate/variant transformations are separate linked entries; Master Control combines all four primary collections without duplication.
+- **Expired/Abandoned Rounds**: Expired and abandoned sessions cannot receive winning results.

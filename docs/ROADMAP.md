@@ -11,8 +11,10 @@
   - [x] Phase 3C - Game mode selection and instructions
 - [ ] Phase 04 - Database architecture and Supabase
   - [x] Phase 4A - Supabase client integration
-  - [ ] Phase 4B - Database architecture and ER diagram
+  - [x] Phase 4B - Database architecture and ER diagram _(approved with corrections)_
   - [ ] Phase 4C - SQL migrations and constraints
+    - [x] Phase 4C.1 - Final corrections, approved rules and local Supabase setup
+    - [ ] Phase 4C.2 - Application SQL migrations and constraints
   - [ ] Phase 4D - Row Level Security and permissions
   - [ ] Phase 4E - Database integration testing
 - [ ] Phase 05 - Alien dataset and media management

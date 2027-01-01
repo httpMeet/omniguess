@@ -62,6 +62,8 @@ Connection verification: Passed
 
 > **Note:** This check verifies endpoint reachability and API key acceptance only. It does **not** verify database tables, read/write permissions, or Row Level Security policies.
 
+See [local development guide](database/LOCAL_DEVELOPMENT.md) for the isolated Docker Supabase stack (`npm run supabase:start`, `npm run supabase:status`, `npm run supabase:stop`). Keep `.env.local` pointed at your intended hosted project and never overwrite it automatically.
+
 ## Common Errors
 
 | Message                                      | Cause & Resolution                                                               |

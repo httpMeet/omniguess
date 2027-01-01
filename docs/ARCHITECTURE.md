@@ -36,6 +36,8 @@ Neither factory runs in the root layout or static routes, preserving static rend
 
 ## Planned persistence and security
 
+The complete logical database architecture, data dictionary, Mermaid ER diagrams, security model, lifecycle diagrams, index strategy, migration plan, and open decisions live under [docs/database/](database/README.md) (Phase 4B — designed and awaiting review).
+
 Future APIs will use Next.js Route Handlers with Zod validation. Supabase JS will access PostgreSQL, Auth and Storage. Manage constraints, permissions and Row Level Security (RLS) through versioned SQL migrations. No ORM or separate Express service is planned.
 
 - Keep secret answers out of client bundles, public media metadata, rendered props and API responses. Keep privileged keys on the server.
