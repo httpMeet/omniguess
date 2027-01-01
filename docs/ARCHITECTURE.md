@@ -47,11 +47,17 @@ The root layout renders one server-side AppShell inside the existing ThemeProvid
 
 The header reads the pathname, forwards it to NavigationItems and changes a data attribute at the scroll threshold. Navigation configuration lives in src/config/navigation.ts. A null href produces a disabled control. Add a real route before enabling a destination. The profile placeholder has no auth behavior. Mobile navigation and settings share a single controlled GameDialog. Changing its contents keeps the focus trap and scroll lock in one place.
 
-## Homepage flow
+## Homepage and play routing
 
-The server page passes DialRings as rendered SVG to HomeScreen. InteractiveDial owns the button interaction and pauses the decorative CSS animations when the document is hidden. The dial uses the existing palette and needs no canvas.
+The application uses dedicated Next.js App Router routes with the URL as the single source of truth:
 
-HomeFlowProvider in src/components/layout connects the persistent navbar to the screen flow through local React context without importing feature modules. It tracks `home`, `activating`, `collection` and `mode` along with `selectedCollectionId`. Play, Play Now and the dial enter the activating state from home and transition to collection selection after the slow motion preset (or immediately under reduced motion). From `mode`, navbar Play returns to collection selection. Home resets to the hero.
+- `/` — Server Component rendering `HomeScreen` with the server-rendered `DialRings` SVG.
+- `/play` — Server Component rendering `CollectionScreen` directly.
+- `/play/[collection]` — Server Component using `generateStaticParams` for the five registered collections (`classic`, `alien-force`, `ultimate-alien`, `omniverse`, `master-control`). Invalid slugs call `notFound()` to render the themed 404 UI. Exports `export const instant = false` to satisfy Next.js 16 Cache Components validation for dynamic `params`.
+
+The persistent `AppShell`, `FloatingNavbar`, `AmbientBackground`, `ParticleField`, and `ThemeProvider` remain mounted across client navigations. Navbar active states derive purely from `usePathname()`: `Home` is active on `/`, and `Play` is active on `/play` and all `/play/*` routes.
+
+`HomeFlowProvider`, manual `history.pushState`/`replaceState`, and `popstate` listeners have been removed. Native browser Back/Forward and deterministic in-app Back buttons (`/` from `/play`, `/play` from `/play/[collection]`) drive navigation. Ephemeral in-memory focus restoration in `CollectionScreen` returns keyboard focus to the previously selected card after returning from `/play/[collection]`.
 
 ### Collection registry and artwork
 
@@ -59,11 +65,9 @@ Collection metadata lives in `src/features/home/config/collections.ts` typed by 
 
 `CollectionArtwork` uses Next.js `Image` (`object-fit: contain`, intrinsic dimensions, responsive `sizes`) to render the supplied WebP assets under `public/images/collections/` while preserving original aspect ratios, transparency and colors. If an image fails to load, it gracefully falls back to the original inline vector SVG illustration matching `fallbackId`.
 
-### Contextual theme and browser history
+### Contextual theme integration
 
-`HomeScreen` owns contextual theme synchronization, calling `setCollectionTheme(collection.themeId)` when a collection is selected and `setCollectionTheme(null)` when returning to collection selection, returning home, or unmounting. Manual theme preferences are never overwritten via `setTheme()`.
-
-Screen transitions synchronize with `window.history.pushState` / `replaceState` using a validated `{ omniScreen, omniCollection }` state object without duplicate entries or full-page reloads. `popstate` events restore validated states and update contextual theme and focus accordingly. Returning from the game mode placeholder restores focus to the previously selected collection card.
+`themeScript` in `src/config/themes.ts` resolves the initial root `data-theme` before paint from `localStorage` (`omniguess.theme`) when present, otherwise from the current pathname (`/play/<collection>` -> `<collection>`). Manual preferences always take precedence. Each client view calls `setCollectionTheme()` on mount (`null` on `/` and `/play`, `collection.themeId` on `/play/[collection]`) without writing to manual preferences or calling `setTheme()`.
 
 ## Shell preferences and effects
 
