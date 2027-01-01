@@ -10,6 +10,11 @@
   - [x] Phase 3B - Collection selection (incl. Phase 3B.2 artwork & Phase 3B.3 App Router routes)
   - [x] Phase 3C - Game mode selection and instructions
 - [ ] Phase 04 - Database architecture and Supabase
+  - [x] Phase 4A - Supabase client integration
+  - [ ] Phase 4B - Database architecture and ER diagram
+  - [ ] Phase 4C - SQL migrations and constraints
+  - [ ] Phase 4D - Row Level Security and permissions
+  - [ ] Phase 4E - Database integration testing
 - [ ] Phase 05 - Alien dataset and media management
 - [ ] Phase 06 - Guessing game engine
 - [ ] Phase 07 - Attribute comparison and animations

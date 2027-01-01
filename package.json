@@ -10,7 +10,8 @@
     "lint:fix": "eslint --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "next typegen && tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit",
+    "check:supabase": "node scripts/check-supabase.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

@@ -4,26 +4,35 @@ OmniGuess uses one Next.js App Router application. The homepage renders statical
 
 ## Ownership
 
-| Path                                         | Responsibility                                                                            |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| src/app                                      | Layout, route composition, global CSS, recovery states and future Route Handlers          |
-| src/components/ui                            | shadcn/ui primitives using Base UI and Nova                                               |
-| src/components/layout, src/components/shared | Shared layout and cross-feature presentation                                              |
-| src/features                                 | Domains named home, game, aliens, leaderboard, auth, profile and achievements             |
-| src/config, src/constants                    | Application settings and reusable fixed values                                            |
-| src/hooks, src/stores                        | Shared React hooks and future cross-feature client state                                  |
-| src/lib                                      | Generic helpers including the existing cn export and reserved Supabase integration folder |
-| src/services                                 | Shared operations across integrations                                                     |
-| src/types, src/data                          | Shared contracts and non-sensitive static data                                            |
-| public/images                                | Public aliens, backgrounds and icons                                                      |
-| public/audio                                 | Public transformations and effects                                                        |
-| docs                                         | Architecture, workflow and phase boundaries                                               |
+| Path                                         | Responsibility                                                                    |
+| -------------------------------------------- | --------------------------------------------------------------------------------- |
+| src/app                                      | Layout, route composition, global CSS, recovery states and future Route Handlers  |
+| src/components/ui                            | shadcn/ui primitives using Base UI and Nova                                       |
+| src/components/layout, src/components/shared | Shared layout and cross-feature presentation                                      |
+| src/features                                 | Domains named home, game, aliens, leaderboard, auth, profile and achievements     |
+| src/config, src/constants                    | Application settings and reusable fixed values                                    |
+| src/hooks, src/stores                        | Shared React hooks and future cross-feature client state                          |
+| src/lib                                      | Generic helpers including `cn` and Supabase client factories (`src/lib/supabase`) |
+| src/services                                 | Shared operations across integrations                                             |
+| src/types, src/data                          | Shared contracts and non-sensitive static data                                    |
+| public/images                                | Public aliens, backgrounds and icons                                              |
+| public/audio                                 | Public transformations and effects                                                |
+| docs                                         | Architecture, workflow and phase boundaries                                       |
 
 Keep components, hooks, types, utilities and business rules inside their feature until reuse justifies extraction. Routes compose features. Shared code must not import routes or features. Keep domain calculations independent of JSX and browser APIs.
 
 ## Runtime boundaries
 
 Use Server Components by default. Isolate browser APIs, events and reactive state in small Client Components. The error boundary requires a client component for retry. Pass only safe, serializable data to the browser. Prefer local React state for isolated controls. Introduce Zustand when multiple client views need the same state. Keep authoritative game state on the server.
+
+## Supabase client foundation
+
+Phase 4A introduces lazy public environment validation in `src/config/env.ts` and two typed client factories without database tables, migrations, RLS policies, or authentication UI:
+
+- `src/lib/supabase/client.ts` — Browser client via `createBrowserClient` (`@supabase/ssr`, singleton, rejects server calls).
+- `src/lib/supabase/server.ts` — Request-scoped server client guarded by `import 'server-only'`, using `createServerClient` with async `cookies()` (`getAll` / `setAll`) and safe Server Component cookie-write handling.
+
+Neither factory runs in the root layout or static routes, preserving static rendering and Cache Components. Connectivity can be checked with `npm run check:supabase` (`scripts/check-supabase.mjs`). See [Supabase setup](SUPABASE_SETUP.md) for environment rules and future `Database` type integration (`src/types/database.ts`).
 
 ## Planned persistence and security
 

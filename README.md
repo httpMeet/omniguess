@@ -28,16 +28,17 @@ Leave `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` empt
 
 ## Commands
 
-| npm run      | Purpose                                        |
-| ------------ | ---------------------------------------------- |
-| dev          | Start development with hot reload              |
-| build        | Compile the production application             |
-| start        | Serve a completed production build             |
-| lint         | Check ESLint rules                             |
-| lint:fix     | Apply available ESLint fixes                   |
-| format       | Format files and sort Tailwind classes         |
-| format:check | Check formatting without writing               |
-| typecheck    | Generate App Router types and check TypeScript |
+| npm run        | Purpose                                        |
+| -------------- | ---------------------------------------------- |
+| dev            | Start development with hot reload              |
+| build          | Compile the production application             |
+| start          | Serve a completed production build             |
+| lint           | Check ESLint rules                             |
+| lint:fix       | Apply available ESLint fixes                   |
+| format         | Format files and sort Tailwind classes         |
+| format:check   | Check formatting without writing               |
+| typecheck      | Generate App Router types and check TypeScript |
+| check:supabase | Verify Supabase Data API connectivity safely   |
 
 ## Project structure
 
