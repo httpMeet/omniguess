@@ -62,6 +62,12 @@ Verified via `supabase/tests/phase_4c5_gameplay.sql` (sections A–H, rolled bac
 
 Verified via expanded `supabase/tests/phase_4c5_gameplay.sql`, 3 consecutive **14/14** passing runs of `supabase/tests/phase_4c5_concurrency.sh` (replaying all 18 migrations in disposable local DBs), and all prior regression suites.
 
+## Applied Locally (Phase 4D.1)
+
+- `supabase/migrations/20270101112118_harden_security_audit_gaps.sql` — Enables deny-by-default RLS on `private.guest_sessions` (21/21 tables now RLS-enabled) and enforces result-to-session ownership synchronization on `private.game_results` `UPDATE`.
+
+Verified via `supabase/tests/phase_4d1_security.sql` and live local PostgREST HTTP checks (see `docs/database/SECURITY_AUDIT.md`).
+
 ## Dependency-Ordered Migrations (`supabase/migrations/`)
 
 1. **`0001_schemas_and_roles.sql`** — Create `private` schema, revoke default `anon`/`authenticated`/`PUBLIC` privileges on `private`, create restricted `omniguess_definer` role if needed, verify `pgcrypto`.

@@ -1,56 +1,13 @@
 import { z } from 'zod';
+import {
+  isLoopbackUrl,
+  validatePublishableKey,
+  validateSupabaseUrl,
+} from '@/config/supabase-env-core.mjs';
+
+export { isLoopbackUrl };
 
 const DEFAULT_APP_URL = 'http://localhost:3000';
-
-const publicUrlSchema = z
-  .string()
-  .trim()
-  .min(1, 'NEXT_PUBLIC_SUPABASE_URL is required.')
-  .refine(
-    (value) => {
-      try {
-        const parsed = new URL(value);
-        return parsed.protocol === 'https:' || parsed.protocol === 'http:';
-      } catch {
-        return false;
-      }
-    },
-    { message: 'NEXT_PUBLIC_SUPABASE_URL must be a valid http(s) URL.' },
-  );
-
-const publishableKeySchema = z
-  .string()
-  .trim()
-  .min(1, 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY is required.')
-  .refine((value) => !value.startsWith('sb_secret_'), {
-    message:
-      'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY must be a publishable key, not a secret (sb_secret_*) key.',
-  })
-  .refine(
-    (value) => {
-      // Guard against accidentally pasting a legacy service_role JWT into the public env var.
-      const parts = value.split('.');
-      if (parts.length !== 3) return true;
-      try {
-        const payloadJson =
-          typeof atob === 'function'
-            ? atob(parts[1].replace(/-/g, '+').replace(/_/g, '/'))
-            : Buffer.from(parts[1], 'base64url').toString('utf8');
-        const payload: unknown = JSON.parse(payloadJson);
-        return (
-          typeof payload !== 'object' ||
-          payload === null ||
-          (payload as Record<string, unknown>).role !== 'service_role'
-        );
-      } catch {
-        return true;
-      }
-    },
-    {
-      message:
-        'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY must be a publishable/anon key, not a service_role key.',
-    },
-  );
 
 const appUrlSchema = z
   .string()
@@ -90,29 +47,25 @@ export function getAppUrl(): string {
 
 /**
  * Lazily validates and returns public Supabase connection configuration.
+ * Reuses shared validation from `supabase-env-core.mjs`.
  * Uses explicit process.env.NEXT_PUBLIC_* references for Next.js client bundling.
  * Never echoes raw environment variable values in errors.
  */
 export function getSupabasePublicConfig(): SupabasePublicConfig {
-  const urlResult = publicUrlSchema.safeParse(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '');
-  if (!urlResult.success) {
-    throw new Error(
-      urlResult.error.issues[0]?.message ?? 'Invalid NEXT_PUBLIC_SUPABASE_URL configuration.',
-    );
+  const urlResult = validateSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL, {
+    nodeEnv: process.env.NODE_ENV,
+  });
+  if (!urlResult.ok) {
+    throw new Error(urlResult.error);
   }
 
-  const keyResult = publishableKeySchema.safeParse(
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '',
-  );
-  if (!keyResult.success) {
-    throw new Error(
-      keyResult.error.issues[0]?.message ??
-        'Invalid NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY configuration.',
-    );
+  const keyResult = validatePublishableKey(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
+  if (!keyResult.ok) {
+    throw new Error(keyResult.error);
   }
 
   return {
-    url: urlResult.data,
-    publishableKey: keyResult.data,
+    url: urlResult.value,
+    publishableKey: keyResult.value,
   };
 }

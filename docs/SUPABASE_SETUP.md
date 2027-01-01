@@ -1,82 +1,48 @@
-# Supabase Setup
+# Supabase Setup & Environment Separation
 
-OmniGuess uses Supabase for PostgreSQL persistence, Auth, and Storage via `@supabase/supabase-js` and `@supabase/ssr`. Phase 4A integrates lazy client factories and a read-only connectivity check without introducing tables, migrations, RLS policies, or authentication flows.
+OmniGuess defaults to **local Supabase Docker** (`http://127.0.0.1:54321` / PostgreSQL `127.0.0.1:54322`) for development and local production previews. Hosted Supabase is used only when `SUPABASE_TARGET=hosted` is explicitly configured by deployment infrastructure.
 
-## Environment Variables
+## Environment Files & Precedence
 
-Configure values in `.env.local` (already ignored by `.gitignore`):
+| File                     | Purpose                                                  | Git Status  |
+| ------------------------ | -------------------------------------------------------- | ----------- |
+| `.env.example`           | Placeholder-only template documenting all variables      | Tracked     |
+| `.env.development.local` | Local Docker overrides (mode `0600`, `local` target)     | Git-ignored |
+| `.env.local`             | Developer hosted credentials (never used locally)        | Git-ignored |
+| Deployment env vars      | Hosted production environment (`SUPABASE_TARGET=hosted`) | Platform    |
 
-```env
-NEXT_PUBLIC_APP_URL=http://localhost:3000
-NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_your_key_here
-SUPABASE_SECRET_KEY=
-```
+All managed local commands (`npm run dev`, `npm run build`, `npm run build:local`, `npm run start:local`) execute through `scripts/with-local-env.mjs`, which:
 
-- `NEXT_PUBLIC_APP_URL` — Public application base URL (defaults to `http://localhost:3000`).
-- `NEXT_PUBLIC_SUPABASE_URL` — Public Supabase project URL.
-- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` — Public client key (`sb_publishable_*`). Safe for browser bundles when paired with Row Level Security.
-- `SUPABASE_SECRET_KEY` — Reserved for future server-only privileged operations. Not read or required in Phase 4A. Never expose this value to client code or commit it.
+- Requires all 5 managed variables (`NEXT_PUBLIC_APP_URL`, `SUPABASE_TARGET`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`).
+- Validates using shared rules in `src/config/supabase-env-core.mjs` (exact local origin `http://127.0.0.1:54321`, strict key formats, valid legacy JWT roles, distinct keys).
+- Rejects conflicting inherited `process.env` overrides before Next.js reads any `.env` file.
+- Never falls back silently to hosted `.env.local`.
 
-### Publishable vs Secret Keys
+For explicit hosted deployment builds, use `npm run build:hosted`.
 
-- **Publishable keys (`sb_publishable_*`)** are sent in the `apikey` header by Supabase clients. They must **never** be sent as `Authorization: Bearer` JWTs.
-- **Secret keys (`sb_secret_*`)** and legacy `service_role` JWTs bypass Row Level Security. `src/config/env.ts` and `scripts/check-supabase.mjs` explicitly reject them if accidentally placed in `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
-
-## Environment Validation
-
-[src/config/env.ts](../src/config/env.ts) provides Zod-based lazy validation:
-
-- `getAppUrl()` — Validates `NEXT_PUBLIC_APP_URL` with fallback to `http://localhost:3000`.
-- `getSupabasePublicConfig()` — Validates `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` using explicit `process.env.NEXT_PUBLIC_*` references compatible with Next.js client bundling.
-- Validation runs lazily when a Supabase client is requested so static routes continue building without live credentials.
-- Error messages never echo raw environment variable values.
-
-## Client Factories
-
-| Module                       | Runtime                                             | Notes                                                                                                   |
-| ---------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `src/lib/supabase/client.ts` | Browser (Client Components)                         | Uses `createBrowserClient` with `isSingleton: true`. Rejects server-side execution.                     |
-| `src/lib/supabase/server.ts` | Server (Server Components, Route Handlers, Actions) | Protected with `import 'server-only'`. Request-scoped via `await cookies()` with `getAll` and `setAll`. |
-
-Neither client is initialized inside the root layout or homepage, preserving static rendering and Cache Components behavior. In Server Components, cookie write restrictions are handled safely while unexpected errors are re-thrown.
-
-## Connection Verification
-
-Run the read-only connectivity check:
+## Safe Local Workflow Commands
 
 ```sh
-npm run check:supabase
+npm run supabase:start         # Start local Supabase Docker stack
+npm run env:local              # Sync local creds into .env.development.local (0600)
+npm run env:check              # Offline config + git-ignore diagnostic (no secrets printed)
+npm run test:env               # Run 24 shared env validation tests (synthetic values only)
+npm run check:supabase:local   # Verify local loopback publishable + privileged admin auth
+npm run test:supabase:security # Run authenticated + anon PostgREST HTTP security suite
+npm run build:local            # Production-mode build isolated to local Supabase
+npm run start:local            # Serve local production preview isolated to local Supabase
 ```
 
-The script loads `.env.local` (if variables are not already set in the environment), validates configuration, and sends a `GET /rest/v1/` request with the `apikey` header and a 10-second timeout. Modern Supabase projects restrict OpenAPI root discovery on `/rest/v1/` for publishable keys (`HTTP 401`); when that happens, the script confirms API key acceptance via `GET /auth/v1/settings` using only the `apikey` header. It never prints URLs, keys, headers, response bodies, or schemas.
+## Client Architecture
 
-Expected output when configured and reachable:
+1. **`src/lib/supabase/client.ts`** — Browser singleton using publishable credentials only.
+2. **`src/lib/supabase/server.ts`** — Request-scoped SSR client using publishable credentials and cookies (`import 'server-only'`).
+3. **`src/lib/supabase/admin.ts`** — Privileged server-only client using `SUPABASE_SECRET_KEY` (`import 'server-only'`, `persistSession: false`, `autoRefreshToken: false`, `detectSessionInUrl: false`). Never import from client components or barrel files.
 
-```text
-Environment configuration: Valid
-Supabase Data API: Reachable
-API key authentication: Accepted (via /auth/v1/settings; /rest/v1/ root restricted)
-Connection verification: Passed
-```
+> **Note:** Possessing `SUPABASE_SECRET_KEY` does **not** expose the unexposed `private` schema through PostgREST. Future gameplay operations invoke narrowly scoped authorized RPCs.
 
-> **Note:** This check verifies endpoint reachability and API key acceptance only. It does **not** verify database tables, read/write permissions, or Row Level Security policies.
+## Troubleshooting
 
-See [local development guide](database/LOCAL_DEVELOPMENT.md) for the isolated Docker Supabase stack (`npm run supabase:start`, `npm run supabase:status`, `npm run supabase:stop`). Keep `.env.local` pointed at your intended hosted project and never overwrite it automatically.
-
-## Common Errors
-
-| Message                                      | Cause & Resolution                                                               |
-| -------------------------------------------- | -------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_SUPABASE_URL is missing`        | Add the project URL to `.env.local`.                                             |
-| `NEXT_PUBLIC_SUPABASE_URL is not a valid`    | Ensure the value includes `https://` and has no surrounding whitespace or typos. |
-| `...must be a publishable key, not secret`   | Replace `sb_secret_*` / `service_role` with your `sb_publishable_*` key.         |
-| `Network error`                              | Check internet connectivity, DNS, firewall rules, or project status.             |
-| `Request timed out`                          | Endpoint did not respond within 10 seconds; retry or check Supabase status.      |
-| `API key authentication: Rejected (401/403)` | Confirm the publishable key matches the configured Supabase project.             |
-
-## Future Phases
-
-- **Database types (Phase 4B/4C):** Generated PostgreSQL TypeScript types will live in `src/types/database.ts` and be supplied to `createBrowserClient<Database>` and `createServerClient<Database>`.
-- **Authentication (Phase 11):** Session refresh proxy/middleware, login UI, and OAuth callbacks will build on these existing browser and server clients.
-- **Security boundaries:** Keep authoritative scoring, hint unlocking, guess validation, and leaderboard writes on the server with least-privilege RLS.
+- **Local stack stopped**: Run `npm run supabase:start` then `npm run env:local`.
+- **Conflicting process env override**: Unset any shell-exported `NEXT_PUBLIC_SUPABASE_*` or `SUPABASE_*` variable reported by `npm run env:check`.
+- **Invalid local origin / fake key**: Re-run `npm run env:local` to pull verified credentials from the running `omniguess` local stack.

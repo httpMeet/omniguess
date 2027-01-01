@@ -19,6 +19,10 @@
     - [x] Phase 4C.4 - Rules, dataset revisions, protected hints and daily challenges (incl. Phase 4C.4.1 hardening)
     - [x] Phase 4C.5 - Gameplay sessions, guesses, hint usage, results and anonymization (incl. Phase 4C.5.1 hardening)
   - [ ] Phase 4D - Row Level Security and permissions
+    - [x] Phase 4D.1 - Database security, effective permissions and RLS audit
+    - [x] Phase 4D.2A - Environment separation and trusted backend foundation (incl. Phase 4D.2A.1 hardening)
+    - [ ] Phase 4D.2B - Guest identity and signed cookies
+    - [ ] Phase 4D.2C - API foundation and rate limiting
   - [ ] Phase 4E - Database integration testing
 - [ ] Phase 05 - Alien dataset and media management
 - [ ] Phase 06 - Guessing game engine
