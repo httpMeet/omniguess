@@ -163,10 +163,30 @@ cleanup() {
   local cleanup_rc=0
   set +e
 
+  # Unblock any background process waiting on a FIFO by terminating owned PIDs
+  # with bounded shutdown (SIGTERM -> wait briefly -> SIGKILL).
   for pid in "${BG_PIDS[@]:-}"; do
     if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
-      wait "$pid" 2>/dev/null
+      kill -TERM "$pid" 2>/dev/null || true
     fi
+  done
+  local waited=0
+  while [[ "$waited" -lt 20 ]]; do
+    local alive=0
+    for pid in "${BG_PIDS[@]:-}"; do
+      if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
+        alive=1
+      fi
+    done
+    [[ "$alive" -eq 0 ]] && break
+    sleep 0.05
+    waited=$((waited + 1))
+  done
+  for pid in "${BG_PIDS[@]:-}"; do
+    if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
+      kill -KILL "$pid" 2>/dev/null || true
+    fi
+    [[ -n "$pid" ]] && wait "$pid" 2>/dev/null || true
   done
 
   if ! cleanup_records; then

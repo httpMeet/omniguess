@@ -16,6 +16,7 @@
     - [x] Phase 4C.1 - Final corrections, approved rules and local Supabase setup
     - [x] Phase 4C.2 - Foundation schema, security and identity tables
     - [x] Phase 4C.3 - Alien catalog and collection tables (incl. Phase 4C.3.1 & 4C.3.2 hardening)
+    - [x] Phase 4C.4 - Rules, dataset revisions, protected hints and daily challenges (incl. Phase 4C.4.1 hardening)
   - [ ] Phase 4D - Row Level Security and permissions
   - [ ] Phase 4E - Database integration testing
 - [ ] Phase 05 - Alien dataset and media management

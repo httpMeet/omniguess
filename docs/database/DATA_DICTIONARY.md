@@ -166,14 +166,14 @@ Metadata referencing Supabase Storage objects (never stores binary blobs). Gener
 
 Single source of truth for configurable round rules (`max_guesses`, hint thresholds, future scoring config).
 
-| Column            | Type          | Null | Default    | Constraints / Notes                                                                            |
-| ----------------- | ------------- | ---- | ---------- | ---------------------------------------------------------------------------------------------- |
-| `version`         | `INTEGER`     | NO   | `IDENTITY` | **PK**                                                                                         |
-| `max_guesses`     | `SMALLINT`    | NO   | `10`       | CHECK `max_guesses BETWEEN 1 AND 50` (MVP = `10`)                                              |
-| `hint_thresholds` | `JSONB`       | NO   | —          | Confirmed (`small`: 3, `detailed`: 5) + disabled defaults (`silhouette`: 7, `first_letter`: 9) |
-| `scoring_config`  | `JSONB`       | YES  | `NULL`     | Deferred until scoring formula is approved                                                     |
-| `is_active`       | `BOOLEAN`     | NO   | `false`    | Partial UNIQUE index allows at most one active row                                             |
-| `created_at`      | `TIMESTAMPTZ` | NO   | `now()`    |                                                                                                |
+| Column            | Type          | Null | Default    | Constraints / Notes                                                                                      |
+| ----------------- | ------------- | ---- | ---------- | -------------------------------------------------------------------------------------------------------- |
+| `version`         | `INTEGER`     | NO   | `IDENTITY` | **PK**                                                                                                   |
+| `max_guesses`     | `SMALLINT`    | NO   | `10`       | CHECK `max_guesses BETWEEN 1 AND 50` (MVP = `10`)                                                        |
+| `hint_thresholds` | `JSONB`       | NO   | —          | Approved D2 (`small`: 3, `detailed`: 5, `silhouette`: 7, `first_letter`: 9); `null` disables a hint type |
+| `scoring_config`  | `JSONB`       | NO   | —          | Approved D3 (`1000`, `-70`, hints `50/75/100/125`, bonus `250`, loss `0`, clamp `0..1250`)               |
+| `is_active`       | `BOOLEAN`     | NO   | `false`    | Partial UNIQUE index allows at most one active row                                                       |
+| `created_at`      | `TIMESTAMPTZ` | NO   | `now()`    |                                                                                                          |
 
 > **Guess limit rule**: Active enforcement reads `max_guesses` from the session's pinned `rule_version` row inside the guess transaction so editing rule versions never retroactively breaks in-progress rounds. Table CHECK constraints guard sane non-negative bounds (`attempt_number >= 1 AND attempt_number <= 50`).
 
@@ -188,6 +188,32 @@ Immutable snapshot of every eligible alien's comparable attributes and hints for
 | `attribute_snapshot` | `JSONB`       | NO   | —       | Immutable species, planet, colors, height, arms, flight, abilities, collections |
 | `hints_snapshot`     | `JSONB`       | NO   | —       | Immutable hint payloads keyed by `hint_type`                                    |
 | `published_at`       | `TIMESTAMPTZ` | NO   | `now()` | Rows are immutable (`BEFORE UPDATE/DELETE` blocked)                             |
+
+**Canonical `attribute_snapshot` contract (exact 13 keys, enforced by `private.is_valid_attribute_snapshot`)**:
+
+```json
+{
+  "slug": "test-alpha",
+  "display_name": "Test Alpha",
+  "species": "test-species",
+  "home_planet": "test-planet",
+  "colors": [
+    { "slug": "green", "role": "primary" },
+    { "slug": "black", "role": "secondary" }
+  ],
+  "height_status": "exact",
+  "height_cm": 185,
+  "height_max_cm": null,
+  "arm_count": 2,
+  "can_fly": false,
+  "abilities": ["energy-absorption"],
+  "transformation_type": "standard",
+  "collections": ["classic", "alien-force"]
+}
+```
+
+- Unknown optional attributes (`species`, `home_planet`, `height_cm`, `height_max_cm`, `arm_count`, `can_fly`) use JSON `null` — missing keys and extra unsupported keys are rejected.
+- `private.validate_dataset_revision_publication()` (`BEFORE INSERT`, `READ COMMITTED`) enforces alien existence, `eligibility_status = 'eligible'`, exact `slug` match, and exact **full-set** primary collection membership (`is_combined = false`) against locked live catalog rows. Aliens with zero primary memberships publish with `collections: []` and cannot qualify for primary or Master Control daily challenges.
 
 ### `private.alien_hints` _(Initial MVP — Private Server)_
 
@@ -207,17 +233,22 @@ Created **before** `private.daily_challenges` to satisfy the FK dependency.
 
 ### `private.daily_challenges` _(Core MVP — Private Server)_
 
-| Column            | Type          | Null | Default    | Constraints / Notes                                           |
-| ----------------- | ------------- | ---- | ---------- | ------------------------------------------------------------- |
-| `id`              | `BIGINT`      | NO   | `IDENTITY` | **PK**                                                        |
-| `collection_id`   | `BIGINT`      | NO   | —          | FK → `public.collections(id) ON DELETE RESTRICT`              |
-| `challenge_date`  | `DATE`        | NO   | —          | UTC date; **UNIQUE** `(collection_id, challenge_date)`        |
-| `target_alien_id` | `BIGINT`      | NO   | —          | FK → `public.aliens(id) ON DELETE RESTRICT`                   |
-| `batch_id`        | `BIGINT`      | YES  | `NULL`     | FK → `private.daily_challenge_batches(id) ON DELETE SET NULL` |
-| `is_published`    | `BOOLEAN`     | NO   | `true`     | Published rows cannot be overwritten by batch reruns          |
-| `created_at`      | `TIMESTAMPTZ` | NO   | `now()`    |                                                               |
+| Column            | Type          | Null | Default    | Constraints / Notes                                                                                        |
+| ----------------- | ------------- | ---- | ---------- | ---------------------------------------------------------------------------------------------------------- |
+| `id`              | `BIGINT`      | NO   | `IDENTITY` | **PK**                                                                                                     |
+| `collection_id`   | `BIGINT`      | NO   | —          | FK → `public.collections(id) ON DELETE RESTRICT`                                                           |
+| `challenge_date`  | `DATE`        | NO   | —          | UTC date; **UNIQUE** `(collection_id, challenge_date)`                                                     |
+| `target_alien_id` | `BIGINT`      | NO   | —          | FK → `public.aliens(id) ON DELETE RESTRICT`                                                                |
+| `dataset_version` | `INTEGER`     | NO   | —          | Composite FK `(dataset_version, target_alien_id)` → `private.alien_dataset_revisions` `ON DELETE RESTRICT` |
+| `rule_version`    | `INTEGER`     | NO   | —          | FK → `private.game_rule_versions(version) ON DELETE RESTRICT`                                              |
+| `batch_id`        | `BIGINT`      | YES  | `NULL`     | FK → `private.daily_challenge_batches(id) ON DELETE SET NULL`                                              |
+| `is_published`    | `BOOLEAN`     | NO   | `true`     | Published rows are immutable (only `batch_id` bookkeeping allowed)                                         |
+| `created_at`      | `TIMESTAMPTZ` | NO   | `now()`    |                                                                                                            |
 
-**Composite integrity constraint**: `UNIQUE (id, collection_id, target_alien_id)` enables the composite FK on `private.game_sessions`.
+**Composite integrity constraints**:
+
+- `UNIQUE (id, collection_id, target_alien_id)` (existing composite FK support).
+- `UNIQUE (id, collection_id, target_alien_id, dataset_version, rule_version)` (future `private.game_sessions` composite FK guaranteeing challenge, collection, target, dataset version, and rule version cannot diverge).
 
 ### `private.game_sessions` _(Core MVP — Private Server)_
 

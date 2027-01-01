@@ -31,6 +31,19 @@ Verified via expanded `supabase/tests/phase_4c3_catalog.sql` (exact constraint n
 
 Verified via future-proof `supabase/tests/phase_4c3_catalog.sql` (named-table presence & RLS checks, rolled back cleanly) and 3 consecutive passing runs of `supabase/tests/phase_4c3_concurrency.sh` (single `mktemp -d` dir, FIFO-synchronized mandatory lock-wait checks, `0A000` enforcement assertions, invariant verification, and exact baseline match).
 
+## Applied Locally (Phase 4C.4)
+
+- `supabase/migrations/20270101105237_create_rules_revisions_and_hints.sql` — Creates `private.game_rule_versions` (seeded with approved v1 D2/D3 config, JSON validation helpers, immutability trigger, partial unique active index), `private.alien_hints` (type/format/path checks, default `is_enabled = false`), and `private.alien_dataset_revisions` (immutable attribute/hints JSONB snapshots, `UPDATE`/`DELETE` blocked).
+- `supabase/migrations/20270101105240_create_daily_challenges.sql` — Creates `private.daily_challenge_batches` and `private.daily_challenges` (pins `rule_version` + `dataset_version`, validates collection membership against the immutable snapshot, supports Master Control without direct membership, blocks published mutation/deletion while allowing `batch_id` bookkeeping).
+
+Verified via `supabase/tests/phase_4c4_rules_and_daily.sql` (sections A–F, rolled back cleanly) and `supabase/tests/phase_4c4_concurrency.sh` (disposable local DB replay of all 9 migrations, real parallel lock-wait tests for rule activation, duplicate challenge creation, and competing publish attempts).
+
+## Applied Locally (Phase 4C.4.1)
+
+- `supabase/migrations/20270101105816_harden_dataset_snapshot_integrity.sql` — Enforces exact 13-key canonical `attribute_snapshot` JSON contract (`{slug, role}` colors, unique slug arrays, `NUMERIC(6,2)` / `SMALLINT` range safety), adds `private.validate_dataset_revision_publication()` (`BEFORE INSERT`, `READ COMMITTED`, `FOR SHARE` locks, eligible alien + exact slug + full-set primary collection validation), and hardens Master Control checks in `private.validate_daily_challenge_integrity()` against combined collection slugs while remaining anchored to the pinned snapshot.
+
+Verified via expanded `supabase/tests/phase_4c4_rules_and_daily.sql`, `supabase/tests/phase_4c4_concurrency.sh` (incl. Test 4 concurrent membership `DELETE` vs snapshot publication), and all prior identity/catalog regression suites.
+
 ## Dependency-Ordered Migrations (`supabase/migrations/`)
 
 1. **`0001_schemas_and_roles.sql`** — Create `private` schema, revoke default `anon`/`authenticated`/`PUBLIC` privileges on `private`, create restricted `omniguess_definer` role if needed, verify `pgcrypto`.
