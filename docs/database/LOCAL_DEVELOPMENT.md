@@ -76,3 +76,8 @@ SELECT schema_name FROM information_schema.schemata ORDER BY schema_name;
 - **Port conflict**: Edit the conflicting port under `supabase/config.jsonc` (`api.port`, `db.port`, `studio.port`, `inbucket.port`) and restart with `npm run supabase:stop && npm run supabase:start`.
 - **Docker permission error**: Ensure the Docker daemon is running and your user belongs to the `docker` group.
 - **Slow first start**: Downloading official Supabase container images takes a few minutes on the first run; subsequent starts are fast.
+
+## Database Test Fixtures & Cleanup
+
+- Ordinary SQL regression tests (`supabase/tests/*.sql`) must run inside `BEGIN; ... ROLLBACK;` with isolated fixtures, verify required tables individually by name (never hardcoded total table counts or empty-table assumptions), and scope visibility checks to fixture IDs.
+- Concurrency scripts (`supabase/tests/phase_4c3_concurrency.sh`) use a single `mktemp -d` directory for all output files and FIFOs (removed on exit), enforce `READ COMMITTED` rejection assertions (`0A000` on `REPEATABLE READ`/`SERIALIZABLE`), generate unique per-run IDs via `INSERT ... RETURNING id`, delete only those IDs in an `EXIT` trap, report cleanup failures, and assert final row counts match the pre-test baseline.

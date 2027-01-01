@@ -99,8 +99,8 @@ Matches existing frontend slugs (`classic`, `alien-force`, `ultimate-alien`, `om
 | `first_appearance_collection_id` | `BIGINT`       | YES  | `NULL`        | FK → `public.collections(id) ON DELETE RESTRICT`                         |
 | `base_alien_id`                  | `BIGINT`       | YES  | `NULL`        | FK → `public.aliens(id) ON DELETE RESTRICT`; CHECK `base_alien_id <> id` |
 | `transformation_type`            | `TEXT`         | NO   | `'standard'`  | CHECK IN `('standard', 'ultimate', 'fusion', 'variant')`                 |
-| `height_cm`                      | `NUMERIC(6,2)` | YES  | `NULL`        | CHECK `height_cm > 0`                                                    |
-| `height_max_cm`                  | `NUMERIC(6,2)` | YES  | `NULL`        | CHECK `height_max_cm >= height_cm`                                       |
+| `height_cm`                      | `NUMERIC(6,2)` | YES  | `NULL`        | CHECK `height_cm > 0` AND `height_cm <> 'NaN'::numeric`                  |
+| `height_max_cm`                  | `NUMERIC(6,2)` | YES  | `NULL`        | CHECK `height_max_cm >= height_cm` AND `height_max_cm <> 'NaN'::numeric` |
 | `height_status`                  | `TEXT`         | NO   | `'unknown'`   | **Consistency CHECK** (see below)                                        |
 | `arm_count`                      | `SMALLINT`     | YES  | `NULL`        | CHECK `arm_count >= 0`; `NULL` when unknown                              |
 | `can_fly`                        | `BOOLEAN`      | YES  | `NULL`        | `NULL` when unknown                                                      |
@@ -145,18 +145,18 @@ Many-to-many appearance link between aliens and **primary collections only** (`i
 
 Metadata referencing Supabase Storage objects (never stores binary blobs). Generic UI sound effects (`sfx`) live in the static/public `public-sfx` bucket and are **not** stored in `alien_media`.
 
-| Column            | Type          | Null | Default    | Constraints / Notes                                                     |
-| ----------------- | ------------- | ---- | ---------- | ----------------------------------------------------------------------- |
-| `id`              | `BIGINT`      | NO   | `IDENTITY` | **PK**                                                                  |
-| `alien_id`        | `BIGINT`      | NO   | —          | FK → `public.aliens(id) ON DELETE CASCADE`                              |
-| `collection_id`   | `BIGINT`      | YES  | `NULL`     | FK → `public.collections(id) ON DELETE SET NULL` (series-specific art)  |
-| `media_type`      | `TEXT`        | NO   | —          | CHECK IN `('portrait', 'silhouette', 'transformation_audio')`           |
-| `bucket`          | `TEXT`        | NO   | —          | Storage bucket name                                                     |
-| `object_path`     | `TEXT`        | NO   | —          | **UNIQUE** `(bucket, object_path)`; opaque UUID/hash for spoiler assets |
-| `mime_type`       | `TEXT`        | NO   | —          |                                                                         |
-| `attribution`     | `TEXT`        | YES  | `NULL`     | Source credit & license metadata                                        |
-| `is_spoiler_safe` | `BOOLEAN`     | NO   | `false`    | `false` for active-round silhouettes/secret reveals                     |
-| `created_at`      | `TIMESTAMPTZ` | NO   | `now()`    |                                                                         |
+| Column            | Type          | Null | Default    | Constraints / Notes                                                                   |
+| ----------------- | ------------- | ---- | ---------- | ------------------------------------------------------------------------------------- |
+| `id`              | `BIGINT`      | NO   | `IDENTITY` | **PK**                                                                                |
+| `alien_id`        | `BIGINT`      | NO   | —          | FK → `public.aliens(id) ON DELETE CASCADE`                                            |
+| `collection_id`   | `BIGINT`      | YES  | `NULL`     | FK → `public.collections(id) ON DELETE RESTRICT` (prevents publishing hidden media)   |
+| `media_type`      | `TEXT`        | NO   | —          | CHECK IN `('portrait', 'silhouette', 'transformation_audio')`                         |
+| `bucket`          | `TEXT`        | NO   | —          | CHECK IN `('public-aliens', 'private-spoilers')`                                      |
+| `object_path`     | `TEXT`        | NO   | —          | **UNIQUE** `(bucket, object_path)`; relative path only (no URLs, `?`, `#`, `..`)      |
+| `mime_type`       | `TEXT`        | NO   | —          |                                                                                       |
+| `attribution`     | `TEXT`        | YES  | `NULL`     | Source credit & license metadata                                                      |
+| `is_spoiler_safe` | `BOOLEAN`     | NO   | `false`    | `true` ONLY for `public-aliens` + `portrait`; `false` required for `private-spoilers` |
+| `created_at`      | `TIMESTAMPTZ` | NO   | `now()`    |                                                                                       |
 
 ---
 

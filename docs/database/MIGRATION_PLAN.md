@@ -4,6 +4,33 @@
 
 > **Zero Unrestricted Window Rule**: Every exposed `public` table MUST have `ENABLE ROW LEVEL SECURITY`, `REVOKE ALL` defaults, and least-privilege policies/grants applied **inside the same migration that creates the table**. No table is ever left temporarily open between migrations.
 
+## Applied Locally (Phase 4C.2)
+
+- `supabase/migrations/20270101100711_create_foundation_schema.sql` — `private` schema, revoked client privileges, default privileges, and `private.set_updated_at()` trigger helper (`omniguess_definer` role deferred until Phase 4C.3/4D when `SECURITY DEFINER` RPCs are introduced).
+- `supabase/migrations/20270101100712_create_identity_tables.sql` — `public.profiles` (RLS + column-level grants + case-insensitive unique index + `updated_at` trigger) and `private.guest_sessions` (SHA-256 `token_hash` format check, timestamp ordering checks, expiration index).
+- `supabase/migrations/20270101102358_harden_identity_constraints.sql` _(Phase 4C.2.1)_ — Forward-only username hardening CHECK constraints (edge whitespace/tab/newline and embedded ASCII control character rejection, preserving ordinary internal spaces) plus explicit `REVOKE ALL ON FUNCTION private.set_updated_at() FROM PUBLIC, anon, authenticated`.
+
+Verified via `supabase/tests/phase_4c2_identity.sql` (29/29 checks passed, rolled back cleanly).
+
+## Applied Locally (Phase 4C.3)
+
+- `supabase/migrations/20270101103017_create_catalog_references.sql` — `public.collections` (seeded idempotently with the 5 approved collections), `public.species`, `public.planets`, `public.colors`, and `public.abilities`, each with RLS enabled and explicit `SELECT`-only grants for `anon` and `authenticated`.
+- `supabase/migrations/20270101103022_create_aliens_and_junctions.sql` — `public.aliens` (height consistency CHECK, `metadata` object CHECK, excluded from public column-level `SELECT`, advisory-locked `private.prevent_alien_base_cycle()` trigger, `updated_at` trigger), `public.alien_collections` (`FOR SHARE` trigger rejecting combined collections + `collections` trigger blocking `is_combined = true` with direct members), `public.alien_colors`, `public.alien_abilities`, and `public.alien_media` (RLS filtering to `is_spoiler_safe = true` and eligible parent alien).
+
+Verified via `supabase/tests/phase_4c3_catalog.sql` (rolled back cleanly) and `supabase/tests/phase_4c3_concurrency.sh` (real two-connection tests for concurrent transformation cycles and concurrent combined-collection toggles vs membership inserts, cleaned up with `collections=5` and `0` rows in all other catalog tables).
+
+## Applied Locally (Phase 4C.3.1)
+
+- `supabase/migrations/20270101103650_harden_catalog_integrity.sql` — Forward-only hardening rejecting PostgreSQL numeric `NaN` in `public.aliens.height_cm`/`height_max_cm`, enforcing approved `public.alien_media` bucket/type/spoiler-safety combinations (`public-aliens` vs `private-spoilers`), validating relative `object_path` (no absolute/signed URLs or traversal segments), changing `alien_media.collection_id` FK from `ON DELETE SET NULL` to `ON DELETE RESTRICT`, and tightening `public.alien_media` RLS to also require `bucket = 'public-aliens'`, `media_type = 'portrait'`, and an available collection when `collection_id` is set.
+
+Verified via expanded `supabase/tests/phase_4c3_catalog.sql` (exact constraint names/SQLSTATEs, rolled back cleanly) and refactored `supabase/tests/phase_4c3_concurrency.sh` (unique per-run ID fixtures, baseline check, lock-wait verification via `pg_stat_activity`, Scenarios A–E, and isolation probes for `READ COMMITTED`, `REPEATABLE READ`, and `SERIALIZABLE`).
+
+## Applied Locally (Phase 4C.3.2)
+
+- `supabase/migrations/20270101104230_enforce_catalog_mutation_isolation.sql` — Enforces `READ COMMITTED` transaction isolation (`SQLSTATE 0A000` / `feature_not_supported`) in `private.prevent_alien_base_cycle()`, `private.prevent_combined_collection_membership()`, and `private.prevent_collection_combined_with_members()` before acquiring locks or performing cross-row validation. Does not restrict `SELECT` queries, unrelated column updates, or other tables.
+
+Verified via future-proof `supabase/tests/phase_4c3_catalog.sql` (named-table presence & RLS checks, rolled back cleanly) and 3 consecutive passing runs of `supabase/tests/phase_4c3_concurrency.sh` (single `mktemp -d` dir, FIFO-synchronized mandatory lock-wait checks, `0A000` enforcement assertions, invariant verification, and exact baseline match).
+
 ## Dependency-Ordered Migrations (`supabase/migrations/`)
 
 1. **`0001_schemas_and_roles.sql`** — Create `private` schema, revoke default `anon`/`authenticated`/`PUBLIC` privileges on `private`, create restricted `omniguess_definer` role if needed, verify `pgcrypto`.

@@ -11,7 +11,8 @@ RLS controls **rows**, not individual columns. Secret columns (`target_alien_id`
   - `SET search_path = ''` (empty search path prevents hijacking).
   - Fully qualified names everywhere (`private.game_sessions`, `public.aliens`, `pg_catalog.now()`).
   - Owned by a restricted non-superuser role (`omniguess_definer`).
-  - `REVOKE ALL ON FUNCTION ... FROM PUBLIC, anon, authenticated` immediately after creation (also revoke any existing direct role grants).
+  - `REVOKE ALL ON FUNCTION ... FROM PUBLIC, anon, authenticated` immediately after creation **inside the same migration transaction** (also revoke any existing direct role grants).
+  - **PostgreSQL limitation**: `ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA private REVOKE ALL ON FUNCTIONS` does **not** revoke PostgreSQL's built-in `PUBLIC` execute privilege on newly created functions (only global default privileges affect that, which we intentionally do not alter to preserve Supabase-managed permissions). Therefore every future internal or `SECURITY DEFINER` function MUST explicitly revoke from `PUBLIC, anon, authenticated` at creation time.
   - Explicit least-privilege `GRANT EXECUTE` only to approved roles (`service_role` for trusted backend, `authenticated` only where explicitly designed).
 - **Separate trigger wrappers from reusable anonymization helpers**:
   - Trigger functions (`private.trg_anonymize_deleted_user()`, `private.trg_anonymize_deleted_guest()`) take **no declared arguments** and return `trigger`.
@@ -36,24 +37,33 @@ RLS controls **rows**, not individual columns. Secret columns (`target_alien_id`
 `R` = SELECT, `I` = INSERT, `U` = UPDATE, `D` = DELETE, `—` = Denied.
 **RLS and restrictive grants MUST be enabled in the same migration that creates each exposed table** — no table is ever left temporarily unrestricted.
 
-| Table                                              | Visitor (`anon`)                      | Guest (via backend) | Authenticated   | Trusted Backend   | Admin |
-| -------------------------------------------------- | ------------------------------------- | ------------------- | --------------- | ----------------- | ----- |
-| `public.profiles`                                  | Leaderboard view only                 | View only           | R/U (own row)   | R/I/U/D           | Full  |
-| `public.user_preferences` _(defer)_                | —                                     | —                   | R/I/U (own row) | R/I/U/D           | Full  |
-| `public.collections`                               | R (`is_available = true`)             | R                   | R               | R                 | Full  |
-| `public.species`, `planets`, `colors`, `abilities` | R                                     | R                   | R               | R                 | Full  |
-| `public.aliens`                                    | R (`eligibility_status = 'eligible'`) | R                   | R               | R                 | Full  |
-| `public.alien_collections`, `colors`, `abilities`  | R (eligible aliens)                   | R                   | R               | R                 | Full  |
-| `public.alien_media`                               | R (`is_spoiler_safe = true`)          | R                   | R               | R (incl. private) | Full  |
-| `public.achievements` _(Ph 13)_                    | R (`is_active = true`)                | R                   | R               | R                 | Full  |
-| `public.user_achievements` _(Ph 13)_               | Public view                           | View                | R (own)         | R/I               | Full  |
-| All `private.*` tables                             | —                                     | —                   | —               | Via RPC only      | Full  |
+| Table                                              | Visitor (`anon`)                                        | Guest (via backend)  | Authenticated        | Trusted Backend      | Admin |
+| -------------------------------------------------- | ------------------------------------------------------- | -------------------- | -------------------- | -------------------- | ----- |
+| `public.profiles`                                  | Leaderboard view only                                   | View only            | R/U (own row)        | R/I/U/D              | Full  |
+| `public.user_preferences` _(defer)_                | —                                                       | —                    | R/I/U (own row)      | R/I/U/D              | Full  |
+| `public.collections`                               | R (`is_available = true`)                               | R                    | R                    | R                    | Full  |
+| `public.species`, `planets`, `colors`, `abilities` | R                                                       | R                    | R                    | R                    | Full  |
+| `public.aliens`                                    | R (`eligibility_status = 'eligible'`, excl. `metadata`) | R (excl. `metadata`) | R (excl. `metadata`) | R (incl. `metadata`) | Full  |
+| `public.alien_collections`, `colors`, `abilities`  | R (eligible aliens)                                     | R                    | R                    | R                    | Full  |
+| `public.alien_media`                               | R (`is_spoiler_safe = true`)                            | R                    | R                    | R (incl. private)    | Full  |
+| `public.achievements` _(Ph 13)_                    | R (`is_active = true`)                                  | R                    | R                    | R                    | Full  |
+| `public.user_achievements` _(Ph 13)_               | Public view                                             | View                 | R (own)              | R/I                  | Full  |
+| All `private.*` tables                             | —                                                       | —                    | —                    | Via RPC only         | Full  |
 
 ## Storage Bucket Strategy
 
-| Bucket               | Visibility | Contents                                                                                                 |
-| -------------------- | ---------- | -------------------------------------------------------------------------------------------------------- |
-| `public-collections` | Public     | Collection device artwork (original/supplied WebP).                                                      |
-| `public-aliens`      | Public     | Approved post-reveal alien portraits and safe thumbnails.                                                |
-| `public-sfx`         | Public     | Generic UI sound effects (not coupled to `alien_id`).                                                    |
-| `private-spoilers`   | Private    | Silhouettes & transformation audio; opaque UUID names, short-lived signed URLs only after server unlock. |
+| Bucket               | Visibility | Contents                                                                                                                 |
+| -------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `public-collections` | Public     | Collection device artwork (original/supplied WebP).                                                                      |
+| `public-aliens`      | Public     | Approved post-reveal alien portraits and safe thumbnails (`media_type = 'portrait'`, `is_spoiler_safe = true`).          |
+| `public-sfx`         | Public     | Generic UI sound effects (not coupled to `alien_id`, never stored in `public.alien_media`).                              |
+| `private-spoilers`   | Private    | Private portraits, silhouettes & transformation audio (`is_spoiler_safe = false`); signed URLs only after server unlock. |
+
+## Catalog Concurrency & Transaction Isolation
+
+Enforced at the database trigger level (`20270101104230_enforce_catalog_mutation_isolation.sql`) and verified across 3 consecutive runs of `supabase/tests/phase_4c3_concurrency.sh`:
+
+- **`READ COMMITTED` (enforced, default)**: Supported for sensitive catalog mutations (`base_alien_id`, `alien_collections`, `collections.is_combined`). Advisory lock (`private.prevent_alien_base_cycle`) and `FOR SHARE` / `FOR UPDATE` row locks (`public.collections`) serialize conflicting mutations; cycles and invalid combined memberships are rejected with `check_violation` (`23514`).
+- **`REPEATABLE READ` (intentionally unsupported, rejected with `0A000`)**: Trigger rejects sensitive mutations before acquiring locks or running cross-row checks so stale snapshots cannot bypass validation.
+- **`SERIALIZABLE` (intentionally unsupported, rejected with `0A000`)**: Trigger rejects sensitive mutations before acquiring locks under the chosen MVP isolation strategy.
+- **Unrestricted operations**: Ordinary `SELECT` queries, unrelated catalog column updates, alien inserts with `base_alien_id IS NULL`, profiles, guest sessions, and future gameplay operations are unaffected under all three isolation levels.
