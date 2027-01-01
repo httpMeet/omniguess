@@ -68,6 +68,18 @@ Verified via expanded `supabase/tests/phase_4c5_gameplay.sql`, 3 consecutive **1
 
 Verified via `supabase/tests/phase_4d1_security.sql` and live local PostgREST HTTP checks (see `docs/database/SECURITY_AUDIT.md`).
 
+## Applied Locally (Phase 4D.2B)
+
+- `supabase/migrations/20270101122425_create_guest_identity_rpcs.sql` — Adds `private.guest_sessions.revoked_at`, updates `private.trg_anonymize_deleted_user()` to retire converted guest credentials on account deletion, creates dedicated `omniguess_guest_definer` (`NOLOGIN`, `NOBYPASSRLS`), and installs 5 `service_role`-only guest RPCs (`create`, `resolve`, `renew`, `revoke`, `convert`).
+
+Verified via `npm run test:guest`, `supabase/tests/phase_4d2b_guest_identity.sql`, updated two-way `supabase/tests/phase_4d1_security.sql` (28 functions, 29-column `omniguess_definer` allowlist), and local PostgREST HTTP `401` checks.
+
+## Applied Locally (Phase 4D.2B.1)
+
+- `supabase/migrations/20270101123257_harden_guest_rpcs_concurrency.sql` — Evaluates expiration using `pg_catalog.clock_timestamp()` after row locking in `renew_guest_session()` and `convert_guest_session_to_user()`, and handles concurrent daily creation races via subtransaction catching only `game_sessions_user_daily_uidx`.
+
+Verified via 3 consecutive **9/9** passing runs of `supabase/tests/phase_4d2b_concurrency.sh` (replaying all 21 migrations) and full `anon`/`authenticated`/`service_role` local PostgREST HTTP matrix.
+
 ## Dependency-Ordered Migrations (`supabase/migrations/`)
 
 1. **`0001_schemas_and_roles.sql`** — Create `private` schema, revoke default `anon`/`authenticated`/`PUBLIC` privileges on `private`, create restricted `omniguess_definer` role if needed, verify `pgcrypto`.
