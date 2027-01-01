@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useRef, useEffect, useState } from 'react';
@@ -45,10 +46,14 @@ export function FloatingNavbar() {
         aria-label={site.name + ' home'}
         className="flex min-h-11 items-center gap-2 rounded-lg font-display text-sm font-bold sm:text-lg"
       >
-        <span
-          aria-hidden
-          className="aspect-[32/34] w-6 shrink-0 bg-primary sm:w-8"
-          style={{ mask: "url('/images/icons/omniguess.svg') center / contain no-repeat" }}
+        <Image
+          src="/icons/omniguess.svg"
+          alt=""
+          width={32}
+          height={32}
+          className="size-6 shrink-0 object-contain sm:size-8"
+          unoptimized
+          priority
         />
         {site.name}
       </Link>
