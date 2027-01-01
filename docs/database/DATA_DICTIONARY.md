@@ -313,13 +313,13 @@ Created **before** `private.daily_challenges` to satisfy the FK dependency.
 
 ### `private.game_hint_usage` _(Core MVP — Private Server)_
 
-| Column        | Type          | Null | Default    | Constraints / Notes                                                    |
-| ------------- | ------------- | ---- | ---------- | ---------------------------------------------------------------------- |
-| `id`          | `BIGINT`      | NO   | `IDENTITY` | **PK** (serialize as `string` in JSON)                                 |
-| `session_id`  | `UUID`        | NO   | —          | FK → `private.game_sessions(id) ON DELETE CASCADE`                     |
-| `hint_id`     | `BIGINT`      | NO   | —          | FK → `private.alien_hints(id) ON DELETE RESTRICT`                      |
-| `hint_type`   | `TEXT`        | NO   | —          | **UNIQUE** `(session_id, hint_type)` (at most once per hint per round) |
-| `revealed_at` | `TIMESTAMPTZ` | NO   | `now()`    |                                                                        |
+| Column        | Type          | Null | Default    | Constraints / Notes                                                                                       |
+| ------------- | ------------- | ---- | ---------- | --------------------------------------------------------------------------------------------------------- |
+| `id`          | `BIGINT`      | NO   | `IDENTITY` | **PK** (serialize as `string` in JSON)                                                                    |
+| `session_id`  | `UUID`        | NO   | —          | FK → `private.game_sessions(id) ON DELETE CASCADE`                                                        |
+| `hint_id`     | `BIGINT`      | YES  | `NULL`     | Optional provenance FK → `private.alien_hints(id) ON DELETE SET NULL` (`hints_snapshot` is authoritative) |
+| `hint_type`   | `TEXT`        | NO   | —          | **UNIQUE** `(session_id, hint_type)` (at most once per hint per round)                                    |
+| `revealed_at` | `TIMESTAMPTZ` | NO   | `now()`    |                                                                                                           |
 
 ### `private.game_results` _(Core MVP — Private Server)_
 
@@ -328,7 +328,7 @@ Immutable completed round statistics separated from mutable identity/anonymizati
 | Column                   | Type          | Null | Default             | Constraints / Notes                                                      |
 | ------------------------ | ------------- | ---- | ------------------- | ------------------------------------------------------------------------ |
 | `id`                     | `UUID`        | NO   | `gen_random_uuid()` | **PK**                                                                   |
-| `session_id`             | `UUID`        | NO   | —                   | **UNIQUE**, FK → `private.game_sessions(id) ON DELETE CASCADE`           |
+| `session_id`             | `UUID`        | NO   | —                   | **UNIQUE**, FK → `private.game_sessions(id) ON DELETE RESTRICT`          |
 | `user_id`                | `UUID`        | YES  | `NULL`              | Mutable on anonymization only; FK → `auth.users(id) ON DELETE SET NULL`  |
 | `is_anonymized`          | `BOOLEAN`     | NO   | `false`             | Mutable on anonymization only                                            |
 | `is_guest_origin`        | `BOOLEAN`     | NO   | `false`             | Immutable; copied from `game_sessions.is_guest_origin`                   |
@@ -340,7 +340,7 @@ Immutable completed round statistics separated from mutable identity/anonymizati
 | `guesses_used`           | `SMALLINT`    | NO   | —                   | Immutable; CHECK `guesses_used >= 1 AND guesses_used <= 50`              |
 | `hints_revealed`         | `SMALLINT`    | NO   | `0`                 | Immutable; CHECK `hints_revealed >= 0`                                   |
 | `elapsed_ms`             | `BIGINT`      | NO   | —                   | Immutable; CHECK `elapsed_ms >= 0`                                       |
-| `final_score`            | `INTEGER`     | YES  | `NULL`              | Immutable once set; deferred until scoring formula is approved           |
+| `final_score`            | `INTEGER`     | NO   | —                   | Immutable; validated against pinned `rule_version.scoring_config`        |
 | `rule_version`           | `INTEGER`     | NO   | —                   | Immutable; FK → `private.game_rule_versions(version) ON DELETE RESTRICT` |
 | `completed_at`           | `TIMESTAMPTZ` | NO   | `now()`             | Immutable                                                                |
 

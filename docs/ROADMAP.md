@@ -12,11 +12,12 @@
 - [ ] Phase 04 - Database architecture and Supabase
   - [x] Phase 4A - Supabase client integration
   - [x] Phase 4B - Database architecture and ER diagram _(approved with corrections)_
-  - [ ] Phase 4C - SQL migrations and constraints
+  - [x] Phase 4C - SQL migrations and constraints
     - [x] Phase 4C.1 - Final corrections, approved rules and local Supabase setup
     - [x] Phase 4C.2 - Foundation schema, security and identity tables
     - [x] Phase 4C.3 - Alien catalog and collection tables (incl. Phase 4C.3.1 & 4C.3.2 hardening)
     - [x] Phase 4C.4 - Rules, dataset revisions, protected hints and daily challenges (incl. Phase 4C.4.1 hardening)
+    - [x] Phase 4C.5 - Gameplay sessions, guesses, hint usage, results and anonymization (incl. Phase 4C.5.1 hardening)
   - [ ] Phase 4D - Row Level Security and permissions
   - [ ] Phase 4E - Database integration testing
 - [ ] Phase 05 - Alien dataset and media management

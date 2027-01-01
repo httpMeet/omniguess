@@ -44,6 +44,24 @@ Verified via `supabase/tests/phase_4c4_rules_and_daily.sql` (sections A–F, rol
 
 Verified via expanded `supabase/tests/phase_4c4_rules_and_daily.sql`, `supabase/tests/phase_4c4_concurrency.sh` (incl. Test 4 concurrent membership `DELETE` vs snapshot publication), and all prior identity/catalog regression suites.
 
+## Applied Locally (Phase 4C.5)
+
+- `supabase/migrations/20270101110334_fix_snapshot_membership_locking.sql` — Parent-row `FOR UPDATE` locking on `public.aliens` across `public.alien_collections` writes and `private.alien_dataset_revisions` publication (serializes concurrent membership `INSERT`, `UPDATE`, and `DELETE`).
+- `supabase/migrations/20270101110335_create_game_sessions.sql` — `private.game_sessions` with 3-state ownership, immutable `is_guest_origin`, full 5-column composite FK to `private.daily_challenges`, composite dataset revision FK, lifecycle transition trigger, and partial unique/resume indexes.
+- `supabase/migrations/20270101110336_create_game_guesses_and_hint_usage.sql` — `private.game_guesses` (pinned dataset validation, immutable `UPDATE`, `DELETE` allowed for 90-day retention) and `private.game_hint_usage` (optional nullable provenance `hint_id` FK; immutable `hints_snapshot` authoritative).
+- `supabase/migrations/20270101110338_create_game_results_and_anonymization.sql` — `private.game_results` (`ON DELETE RESTRICT`, `final_score NOT NULL` validated against pinned rule bounds, global leaderboard index) and restricted `omniguess_definer` (`NOLOGIN`/`NOBYPASSRLS`) owning `BEFORE DELETE` anonymization triggers on `auth.users` and `private.guest_sessions`.
+- `supabase/migrations/20270101110555_allow_hint_provenance_set_null.sql` — Allows clearing `game_hint_usage.hint_id` to `NULL` on editorial hint deletion (`ON DELETE SET NULL`).
+- `supabase/migrations/20270101110618_fix_sql_greatest_least_constructs.sql` — Uses SQL `GREATEST`/`LEAST` constructs instead of `pg_catalog.greatest`/`least`.
+
+Verified via `supabase/tests/phase_4c5_gameplay.sql` (sections A–H, rolled back cleanly), `supabase/tests/phase_4c5_concurrency.sh` (disposable DB replay of all 16 migrations, 7 real parallel lock-wait tests), and all prior regression suites. Final schema: **21 MVP tables** (`11 public`, `10 private`).
+
+## Applied Locally (Phase 4C.5.1)
+
+- `supabase/migrations/20270101111106_harden_gameplay_integrity.sql` — Atomically anonymizes both `game_sessions` and retained `game_results` on guest deletion (`UPDATE ... RETURNING` CTE), enforces the strict ownership transition matrix (verifying `guest_sessions.converted_user_id`), locks `game_sessions` `FOR UPDATE` inside guess/hint/result insert triggers, enforces pinned `hints_snapshot` & rule threshold enablement, validates exact `hints_revealed` count, blocks `is_eligible_for_global` promotion via `UPDATE`, and prevents decreasing `guess_count`, backward `last_activity_at`, and zero-guess wins/losses.
+- `supabase/migrations/20270101111336_grant_definer_rule_bounds_read.sql` — Grants `omniguess_definer` narrow `SELECT (version, max_guesses)` on `private.game_rule_versions` (+ narrow RLS policy) required during anonymization trigger lifecycle checks.
+
+Verified via expanded `supabase/tests/phase_4c5_gameplay.sql`, 3 consecutive **14/14** passing runs of `supabase/tests/phase_4c5_concurrency.sh` (replaying all 18 migrations in disposable local DBs), and all prior regression suites.
+
 ## Dependency-Ordered Migrations (`supabase/migrations/`)
 
 1. **`0001_schemas_and_roles.sql`** — Create `private` schema, revoke default `anon`/`authenticated`/`PUBLIC` privileges on `private`, create restricted `omniguess_definer` role if needed, verify `pgcrypto`.
