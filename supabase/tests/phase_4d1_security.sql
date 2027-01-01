@@ -136,7 +136,15 @@ BEGIN
     IF v_rec.proconfig IS NULL OR NOT ('search_path=""' = ANY (v_rec.proconfig)) THEN
       RAISE EXCEPTION 'Missing empty search_path on %.%', v_rec.nspname, v_rec.proname;
     END IF;
-    IF v_rec.prosecdef AND v_rec.proname NOT IN ('trg_anonymize_deleted_user', 'trg_anonymize_deleted_guest') THEN
+    IF v_rec.prosecdef AND v_rec.proname NOT IN (
+      'trg_anonymize_deleted_user',
+      'trg_anonymize_deleted_guest',
+      'create_guest_session',
+      'resolve_guest_session',
+      'renew_guest_session',
+      'revoke_guest_session',
+      'convert_guest_session_to_user'
+    ) THEN
       RAISE EXCEPTION 'Unexpected SECURITY DEFINER function %.%', v_rec.nspname, v_rec.proname;
     END IF;
   END LOOP;
@@ -169,8 +177,8 @@ BEGIN
     RAISE EXCEPTION 'omniguess_definer must not retain CREATE on schema private';
   END IF;
 
-  -- Must NOT access sensitive unrelated tables
-  IF pg_catalog.has_table_privilege('omniguess_definer', 'private.guest_sessions', 'SELECT')
+  -- Must NOT access sensitive unrelated tables (token_hash on guest_sessions must stay denied!)
+  IF pg_catalog.has_column_privilege('omniguess_definer', 'private.guest_sessions', 'token_hash', 'SELECT')
     OR pg_catalog.has_table_privilege('omniguess_definer', 'private.daily_challenges', 'SELECT')
     OR pg_catalog.has_table_privilege('omniguess_definer', 'private.alien_hints', 'SELECT')
     OR pg_catalog.has_table_privilege('omniguess_definer', 'private.alien_dataset_revisions', 'SELECT')
@@ -188,14 +196,9 @@ BEGIN
     RAISE EXCEPTION 'Client role is unexpectedly a member of omniguess_definer';
   END IF;
 
-  -- Exact approved SELECT & UPDATE column allowlists for omniguess_definer
+  -- Two-way exact approved SELECT & UPDATE column allowlist for omniguess_definer
   IF EXISTS (
-    (
-      SELECT table_schema || '.' || table_name || ':' || privilege_type || ':' || column_name AS grant_key
-      FROM information_schema.role_column_grants
-      WHERE grantee = 'omniguess_definer'
-        AND privilege_type IN ('SELECT', 'UPDATE')
-      EXCEPT
+    WITH approved (grant_key) AS (
       SELECT unnest(ARRAY[
         'private.game_results:SELECT:id',
         'private.game_results:SELECT:is_anonymized',
@@ -221,14 +224,98 @@ BEGIN
         'private.game_sessions:UPDATE:guest_session_id',
         'private.game_sessions:UPDATE:is_anonymized',
         'private.game_sessions:UPDATE:status',
-        'private.game_sessions:UPDATE:user_id'
+        'private.game_sessions:UPDATE:user_id',
+        'private.guest_sessions:SELECT:converted_user_id',
+        'private.guest_sessions:SELECT:id',
+        'private.guest_sessions:SELECT:revoked_at',
+        'private.guest_sessions:UPDATE:revoked_at'
       ])
+    ),
+    actual (grant_key) AS (
+      SELECT table_schema || '.' || table_name || ':' || privilege_type || ':' || column_name
+      FROM information_schema.role_column_grants
+      WHERE grantee = 'omniguess_definer'
+        AND privilege_type IN ('SELECT', 'UPDATE')
     )
+    (SELECT grant_key FROM actual EXCEPT SELECT grant_key FROM approved)
+    UNION ALL
+    (SELECT grant_key FROM approved EXCEPT SELECT grant_key FROM actual)
   ) THEN
-    RAISE EXCEPTION 'omniguess_definer has an unexpected column grant outside the approved allowlist';
+    RAISE EXCEPTION 'omniguess_definer column grants do not match two-way approved allowlist';
   END IF;
 
-  RAISE NOTICE 'PASS [3]: omniguess_definer least-privilege, non-membership, and exact 25-column allowlist verified';
+  RAISE NOTICE 'PASS [3]: omniguess_definer least-privilege, non-membership, and two-way 29-column allowlist verified';
+
+  -- Two-way exact approved privilege allowlist for omniguess_guest_definer
+  IF EXISTS (
+    WITH approved (grant_key) AS (
+      SELECT unnest(ARRAY[
+        'private.game_results:SELECT:id',
+        'private.game_results:SELECT:is_anonymized',
+        'private.game_results:SELECT:is_eligible_for_global',
+        'private.game_results:SELECT:session_id',
+        'private.game_results:SELECT:user_id',
+        'private.game_results:UPDATE:user_id',
+        'private.game_rule_versions:SELECT:max_guesses',
+        'private.game_rule_versions:SELECT:version',
+        'private.game_sessions:SELECT:completed_at',
+        'private.game_sessions:SELECT:daily_challenge_id',
+        'private.game_sessions:SELECT:dataset_version',
+        'private.game_sessions:SELECT:elapsed_ms',
+        'private.game_sessions:SELECT:guess_count',
+        'private.game_sessions:SELECT:guest_session_id',
+        'private.game_sessions:SELECT:id',
+        'private.game_sessions:SELECT:is_anonymized',
+        'private.game_sessions:SELECT:is_guest_origin',
+        'private.game_sessions:SELECT:last_activity_at',
+        'private.game_sessions:SELECT:mode',
+        'private.game_sessions:SELECT:rule_version',
+        'private.game_sessions:SELECT:started_at',
+        'private.game_sessions:SELECT:status',
+        'private.game_sessions:SELECT:target_alien_id',
+        'private.game_sessions:SELECT:collection_id',
+        'private.game_sessions:SELECT:user_id',
+        'private.game_sessions:UPDATE:guest_session_id',
+        'private.game_sessions:UPDATE:user_id',
+        'private.guest_sessions:INSERT:converted_user_id',
+        'private.guest_sessions:INSERT:created_at',
+        'private.guest_sessions:INSERT:expires_at',
+        'private.guest_sessions:INSERT:id',
+        'private.guest_sessions:INSERT:last_seen_at',
+        'private.guest_sessions:INSERT:revoked_at',
+        'private.guest_sessions:INSERT:token_hash',
+        'private.guest_sessions:SELECT:converted_user_id',
+        'private.guest_sessions:SELECT:created_at',
+        'private.guest_sessions:SELECT:expires_at',
+        'private.guest_sessions:SELECT:id',
+        'private.guest_sessions:SELECT:last_seen_at',
+        'private.guest_sessions:SELECT:revoked_at',
+        'private.guest_sessions:SELECT:token_hash',
+        'private.guest_sessions:UPDATE:converted_user_id',
+        'private.guest_sessions:UPDATE:expires_at',
+        'private.guest_sessions:UPDATE:last_seen_at',
+        'private.guest_sessions:UPDATE:revoked_at'
+      ])
+    ),
+    actual (grant_key) AS (
+      SELECT table_schema || '.' || table_name || ':' || privilege_type || ':' || column_name
+      FROM information_schema.role_column_grants
+      WHERE grantee = 'omniguess_guest_definer'
+        AND privilege_type IN ('SELECT', 'INSERT', 'UPDATE')
+    )
+    (SELECT grant_key FROM actual EXCEPT SELECT grant_key FROM approved)
+    UNION ALL
+    (SELECT grant_key FROM approved EXCEPT SELECT grant_key FROM actual)
+  ) THEN
+    RAISE EXCEPTION 'omniguess_guest_definer column grants do not match two-way approved allowlist';
+  END IF;
+
+  IF pg_catalog.has_schema_privilege('omniguess_guest_definer', 'public', 'CREATE')
+    OR pg_catalog.has_schema_privilege('omniguess_guest_definer', 'private', 'CREATE') THEN
+    RAISE EXCEPTION 'omniguess_guest_definer must not retain CREATE privileges';
+  END IF;
+
+  RAISE NOTICE 'PASS [3b]: omniguess_guest_definer two-way 45-column allowlist and schema hardening verified';
 END;
 $$;
 
