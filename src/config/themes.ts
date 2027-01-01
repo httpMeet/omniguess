@@ -17,5 +17,13 @@ export function isThemeId(value: unknown): value is ThemeId {
   return ids.some((id) => value === id);
 }
 
+const routeThemes: Record<string, ThemeId> = {
+  classic: 'classic',
+  'alien-force': 'alien-force',
+  'ultimate-alien': 'ultimate-alien',
+  omniverse: 'omniverse',
+  'master-control': 'master-control',
+};
+
 // Only static, application-owned values enter this CSP-hashable script.
-export const themeScript = `(()=>{try{const id=JSON.parse(localStorage.getItem('${themeKey}'));if(${JSON.stringify(ids)}.includes(id))document.documentElement.dataset.theme=id}catch{}})()`;
+export const themeScript = `(()=>{try{const s=JSON.parse(localStorage.getItem('${themeKey}'));const m=${JSON.stringify(routeThemes)};const p=location.pathname.split('/');const r=p[1]==='play'&&p[2]?m[p[2]]:undefined;const id=${JSON.stringify(ids)}.includes(s)?s:r;if(id)document.documentElement.dataset.theme=id}catch{}})()`;

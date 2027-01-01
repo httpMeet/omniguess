@@ -46,7 +46,7 @@ The supplied title renders as h3. Use a custom header for a different heading le
 
 ## SelectionCard
 
-Import from `@/components/shared/selection-card`. Use a native pressed button with title, description, icon, image, badge, selected, locked, disabled and onClick. Supply non-interactive, button-safe content to image and badge. Use meaningful image alternatives or empty alt text for decoration.
+Import from `@/components/shared/selection-card`. Use a native pressed button with title, description, icon, image, badge, meta, indicator, contentClassName, selected, locked, disabled and onClick. Supply non-interactive, button-safe content to image, badge, meta and indicator. Use meaningful image alternatives or empty alt text for decoration.
 
 ```tsx
 <SelectionCard
@@ -58,7 +58,7 @@ Import from `@/components/shared/selection-card`. Use a native pressed button wi
 />
 ```
 
-A client parent owns selection. Native keyboard activation, aria-pressed and the check icon communicate state. Locked and disabled choices reject activation. Use a radio group for forms requiring exclusive radio semantics.
+A client parent owns selection. Native keyboard activation, aria-pressed and the check icon communicate state (or a custom `indicator` when supplied). Locked and disabled choices reject activation. Use a radio group for forms requiring exclusive radio semantics.
 
 ## GameInput
 
@@ -182,7 +182,8 @@ Import each named primitive from the indicated module. Prefer the shared pattern
 ## Application shell and navigation
 
 - `@/components/layout/app-shell` exports AppShell. The root layout already supplies `<AppShell>{children}</AppShell>`. Keep one main landmark per page and let the shell own the skip target and safe-area spacing.
-- `@/components/layout/floating-navbar` exports FloatingNavbar. This client header uses NavigationItems from `@/components/layout/navigation-items` for both layouts. Pass pathname and an optional onNavigate callback to the latter. The mobile callback dismisses the menu. Future routes stay disabled until configured.
+- `@/components/layout/floating-navbar` exports FloatingNavbar. This client header uses NavigationItems from `@/components/layout/navigation-items` for both layouts. It owns a single `HowToPlayDialog` instance from `@/components/shared/how-to-play-dialog` so desktop and mobile navigation open the modal without nesting dialogs. Pass pathname and optional onNavigate/onHowToPlay callbacks. Future routes stay disabled until configured.
+- `@/components/shared/how-to-play-dialog` exports HowToPlayDialog. Controlled modal built on GameDialog explaining getting started, attribute comparison StatusBadges, confirmed progressive hint thresholds (3 and 5 incorrect guesses), game modes, stopwatch behavior and rankings.
 - `@/components/shared/theme-selector` exports ThemeSelector. Render `<ThemeSelector />` under ThemeProvider. The Base UI radio menu supports keyboard movement, selection and Escape. The checkmark reflects manual preference or Automatic, including when both resolve to the same palette.
 - `@/components/shared/settings-dialog` exports SettingsDialog. The header passes pathname. A single trigger opens visual settings on desktop and the navigation menu on mobile. The menu opens settings in place. Switches apply immediately. Done dismisses the dialog and focus returns to the trigger.
 - `@/components/background/ambient-background` exports AmbientBackground. It owns ParticleField from `@/components/background/particle-field`. Both are client components with no required props. The shell provides decorative semantics and pointer isolation. Never put interactive content inside them.

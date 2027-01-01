@@ -1,9 +1,7 @@
 import { notFound } from 'next/navigation';
+import ShellPreview from './shell-preview';
 
-export default async function ShellPage() {
-  if (process.env.NODE_ENV === 'development') {
-    const { default: ShellPreview } = await import('./shell-preview');
-    return <ShellPreview />;
-  }
-  notFound();
+export default function ShellPage() {
+  if (process.env.NODE_ENV !== 'development') notFound();
+  return <ShellPreview />;
 }

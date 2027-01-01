@@ -481,7 +481,7 @@ function Overlays() {
   );
 }
 
-export default function Showcase() {
+function Showcase() {
   return (
     <TooltipProvider delay={250}>
       <main className="mx-auto w-full max-w-content px-page pb-section">
@@ -519,3 +519,5 @@ export default function Showcase() {
     </TooltipProvider>
   );
 }
+
+export default process.env.NODE_ENV === 'development' ? Showcase : () => null;

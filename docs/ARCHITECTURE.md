@@ -1,6 +1,6 @@
 # Architecture
 
-OmniGuess uses one Next.js App Router application. Phase 1 renders a static development page. “System Online” is placeholder copy and does not check any backend.
+OmniGuess uses one Next.js App Router application. The homepage renders statically and activates in the browser without backend requests.
 
 ## Ownership
 
@@ -9,7 +9,7 @@ OmniGuess uses one Next.js App Router application. Phase 1 renders a static deve
 | src/app                                      | Layout, route composition, global CSS, recovery states and future Route Handlers          |
 | src/components/ui                            | shadcn/ui primitives using Base UI and Nova                                               |
 | src/components/layout, src/components/shared | Shared layout and cross-feature presentation                                              |
-| src/features                                 | Domains named game, aliens, leaderboard, auth, profile and achievements                   |
+| src/features                                 | Domains named home, game, aliens, leaderboard, auth, profile and achievements             |
 | src/config, src/constants                    | Application settings and reusable fixed values                                            |
 | src/hooks, src/stores                        | Shared React hooks and future cross-feature client state                                  |
 | src/lib                                      | Generic helpers including the existing cn export and reserved Supabase integration folder |
@@ -47,8 +47,37 @@ The root layout renders one server-side AppShell inside the existing ThemeProvid
 
 The header reads the pathname, forwards it to NavigationItems and changes a data attribute at the scroll threshold. Navigation configuration lives in src/config/navigation.ts. A null href produces a disabled control. Add a real route before enabling a destination. The profile placeholder has no auth behavior. Mobile navigation and settings share a single controlled GameDialog. Changing its contents keeps the focus trap and scroll lock in one place.
 
+## Homepage and play routing
+
+The application uses dedicated Next.js App Router routes with the URL as the single source of truth:
+
+- `/` — Server Component rendering `HomeScreen` with the server-rendered `DialRings` SVG.
+- `/play` — Server Component rendering `CollectionScreen` directly.
+- `/play/[collection]` — Server Component using `generateStaticParams` for the five registered collections (`classic`, `alien-force`, `ultimate-alien`, `omniverse`, `master-control`) and rendering `GameModeScreen`. Invalid slugs call `notFound()`. Exports `export const instant = false` to satisfy Next.js 16 Cache Components validation for dynamic `params`.
+- `/play/[collection]/[mode]` — Server Component using `generateStaticParams` for all ten valid combinations of collections and modes (`daily`, `unlimited`), rendering `GameplayPlaceholder`. Invalid collection or mode slugs call `notFound()`. Exports `export const instant = false`.
+
+The persistent `AppShell`, `FloatingNavbar`, `AmbientBackground`, `ParticleField`, and `ThemeProvider` remain mounted across client navigations. Navbar active states derive purely from `usePathname()`: `Home` is active on `/`, and `Play` is active on `/play` and all `/play/*` routes.
+
+`HomeFlowProvider`, manual `history.pushState`/`replaceState`, and `popstate` listeners have been removed. Native browser Back/Forward and deterministic in-app Back buttons (`/` from `/play`, `/play` from `/play/[collection]`) drive navigation. Ephemeral in-memory focus restoration in `CollectionScreen` returns keyboard focus to the previously selected card after returning from `/play/[collection]`.
+
+### Collection registry and artwork
+
+Collection metadata lives in `src/features/home/config/collections.ts` typed by `src/features/home/types/collection.ts`. Each entry defines `id`, `name`, `description`, `themeId` (reusing `ThemeId`), `releaseYear` (verified premiere year or `null`), `alienCount` (`null` until dataset phase), `artwork`, `displayOrder`, `isCombined` and `isAvailable`. Collection accents reuse centralized `--palette-*` CSS variables from `src/styles/themes.css` via `data-collection` selectors inside `home.module.css`.
+
+`CollectionArtwork` uses Next.js `Image` (`object-fit: contain`, intrinsic dimensions, responsive `sizes`) to render the supplied WebP assets under `public/images/collections/` while preserving original aspect ratios, transparency and colors. If an image fails to load, it gracefully falls back to the original inline vector SVG illustration matching `fallbackId`.
+
+### Contextual theme integration
+
+`themeScript` in `src/config/themes.ts` resolves the initial root `data-theme` before paint from `localStorage` (`omniguess.theme`) when present, otherwise from the second URL segment on `/play/<collection>` and `/play/<collection>/<mode>`. Manual preferences always take precedence. Each client view calls `setCollectionTheme()` on mount (`null` on `/` and `/play`, `collection.themeId` on `/play/[collection]` and `/play/[collection]/[mode]`) without writing to manual preferences or calling `setTheme()`.
+
+### Game rules configuration
+
+Finalized rules and configurable defaults live in `src/features/game/config/game-rules.ts` and are documented in [docs/GAME_RULES.md](GAME_RULES.md). The daily UTC reset countdown in `src/features/game/components/daily-reset-countdown.tsx` is informational only and recalculates from `Date.now()` each second without drift or hydration mismatch.
+
+## Shell preferences and effects
+
 The theme selector uses the existing theme registry and calls useTheme directly. Visual preferences are a separate browser store in src/hooks/use-visual-preferences.ts. Zustand supplies the default server snapshot, then restores a validated preference object. No user data is written to the server store. System reduced motion is observed as an external signal. Effective reduction is the logical OR of the system request and the application setting.
 
 AmbientBackground controls the presence of the static lighting and grid layers and mounts ParticleField only when movement is allowed. The canvas effect owns the animation frame, ResizeObserver and visibility listener. It preallocates 45 points, draws 12 below 640px, 25 below 1024px and 45 at larger widths. Canvas pixel density is capped at 1.5. The draw loop targets at most 30 paints per second, uses elapsed time capped at 100ms and resets its clock after tab suspension. Two translucent circles provide depth without blur filters. Theme changes refresh the resolved particle color. Cleanup cancels scheduled work and detaches listeners.
 
-The development shell preview is gated by a development-only import. Its static panels remain Server Components and its live controls are isolated in a client module. Production requests follow the not-found path.
+Development preview pages import their components statically so Next.js can validate instant navigation. Route guards return 404 outside development, and the client exports resolve to empty components in production. Its static panels remain Server Components and its live controls are isolated in a client module. Production requests follow the not-found path.

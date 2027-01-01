@@ -1,6 +1,6 @@
 # OmniGuess
 
-OmniGuess is an alien guessing game in development. Phase 1 provides a temporary status page, a dark theme and route fallbacks. Gameplay and accounts are planned in the [roadmap](docs/ROADMAP.md).
+OmniGuess is an alien guessing game in development. Activate the dial or select Play Now to preview the transition to collection selection. Back restores the hero. Gameplay and accounts are planned in the [roadmap](docs/ROADMAP.md).
 
 ## Stack
 
@@ -18,7 +18,7 @@ npm ci
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000). Edit `src/app/page.tsx` for the temporary page. The initial compilation and production build need access to Google Fonts for Geist.
+Open [localhost:3000](http://localhost:3000). The homepage lives in `src/features/home` and is composed in `src/app/page.tsx`. The initial compilation and production build need access to Google Fonts for Geist.
 
 ## Environment
 

@@ -13,7 +13,7 @@ import { entrances, interactions } from '@/config/animations';
 import { useTheme } from '@/hooks/use-theme';
 import { useVisualPreferences } from '@/hooks/use-visual-preferences';
 
-export default function ShellControls() {
+function ShellControls() {
   const [revision, replay] = useState(0);
   const { activeTheme, availableThemes, themeMode } = useTheme();
   const { preferences, reduced } = useVisualPreferences();
@@ -77,3 +77,5 @@ export default function ShellControls() {
     </>
   );
 }
+
+export default process.env.NODE_ENV === 'development' ? ShellControls : () => null;

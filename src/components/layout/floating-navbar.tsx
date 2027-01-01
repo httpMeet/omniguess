@@ -2,16 +2,18 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, useState } from 'react';
 import { UserRound } from 'lucide-react';
 import { site } from '@/config/site';
 import { ThemeSelector } from '@/components/shared/theme-selector';
 import { SettingsDialog } from '@/components/shared/settings-dialog';
+import { HowToPlayDialog } from '@/components/shared/how-to-play-dialog';
 import { NavigationItems } from '@/components/layout/navigation-items';
 
 export function FloatingNavbar() {
   const pathname = usePathname();
   const header = useRef<HTMLElement>(null);
+  const [howToPlayOpen, setHowToPlayOpen] = useState(false);
   useEffect(() => {
     const node = header.current;
     function scroll() {
@@ -50,10 +52,16 @@ export function FloatingNavbar() {
         />
         {site.name}
       </Link>
-      <NavigationItems pathname={pathname} />
+      <NavigationItems pathname={pathname} onHowToPlay={() => setHowToPlayOpen(true)} />
       <div className="flex items-center sm:gap-1">
         <ThemeSelector />
-        <SettingsDialog pathname={pathname} />
+        <SettingsDialog
+          pathname={pathname}
+          onHowToPlay={() => {
+            // Defer opening so mobile navigation dialog closes cleanly first (no nested modal).
+            window.setTimeout(() => setHowToPlayOpen(true), 0);
+          }}
+        />
         <span className="ml-2 hidden border-l pl-4 lg:block">
           <button
             type="button"
@@ -65,6 +73,7 @@ export function FloatingNavbar() {
           </button>
         </span>
       </div>
+      <HowToPlayDialog open={howToPlayOpen} onOpenChange={setHowToPlayOpen} />
     </header>
   );
 }

@@ -35,13 +35,15 @@ export function GameDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {trigger && <DialogTrigger render={trigger} />}
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto border border-panel-border wrap-anywhere sm:max-w-lg">
-        <DialogHeader className="pr-10">
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden border border-panel-border wrap-anywhere sm:max-w-lg">
+        <DialogHeader className="shrink-0 pr-10">
           <DialogTitle className="type-h3">{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
-        <div className="min-w-0">{children}</div>
-        <DialogFooter>
+        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain pr-1">
+          {children}
+        </div>
+        <DialogFooter className="shrink-0">
           {secondary && (
             <DialogClose
               render={

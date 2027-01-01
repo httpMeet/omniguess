@@ -62,7 +62,7 @@ const typography = [
   ['type-score', '12,480'],
 ];
 
-export default function ThemePreview() {
+function ThemePreview() {
   const {
     activeTheme,
     themeMode,
@@ -226,3 +226,5 @@ export default function ThemePreview() {
     </main>
   );
 }
+
+export default process.env.NODE_ENV === 'development' ? ThemePreview : () => null;
