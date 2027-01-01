@@ -8,9 +8,11 @@ import { site } from '@/config/site';
 import { ThemeSelector } from '@/components/shared/theme-selector';
 import { SettingsDialog } from '@/components/shared/settings-dialog';
 import { NavigationItems } from '@/components/layout/navigation-items';
+import { useHomeFlow } from '@/components/layout/home-flow';
 
 export function FloatingNavbar() {
   const pathname = usePathname();
+  const { home } = useHomeFlow();
   const header = useRef<HTMLElement>(null);
   useEffect(() => {
     const node = header.current;
@@ -40,6 +42,7 @@ export function FloatingNavbar() {
     >
       <Link
         href="/"
+        onNavigate={home}
         aria-label={site.name + ' home'}
         className="flex min-h-11 items-center gap-2 rounded-lg font-display text-sm font-bold sm:text-lg"
       >

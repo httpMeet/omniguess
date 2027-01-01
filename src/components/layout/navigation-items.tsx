@@ -1,3 +1,4 @@
+import { useHomeFlow } from '@/components/layout/home-flow';
 import Link from 'next/link';
 import { navigation } from '@/config/navigation';
 import { cn } from '@/lib/utils';
@@ -9,16 +10,27 @@ export function NavigationItems({
   pathname: string;
   onNavigate?: () => void;
 }) {
+  const { screen, play, home } = useHomeFlow();
   return (
     <nav aria-label="Main" className={cn('gap-1', onNavigate ? 'flex flex-col' : 'hidden lg:flex')}>
       {navigation.map(({ name, href, icon: Icon }) => {
+        const isPlay = name === 'Play';
+        const active = pathname === href && (isPlay ? screen !== 'home' : screen === 'home');
         const classes = 'flex items-center gap-2 min-h-11 px-3 text-sm font-medium rounded-lg';
         return href ? (
           <Link
             key={name}
             href={href}
-            aria-current={pathname === href ? 'page' : undefined}
-            onClick={onNavigate}
+            aria-current={active ? 'page' : undefined}
+            onNavigate={(event) => {
+              if (pathname === href) event.preventDefault();
+              onNavigate?.();
+              if (isPlay) play();
+              else {
+                home();
+                if (pathname === href) window.scrollTo(0, 0);
+              }
+            }}
             className={cn(
               classes,
               'hover:bg-accent aria-[current=page]:bg-glow-subtle aria-[current=page]:text-highlight',
@@ -26,7 +38,7 @@ export function NavigationItems({
           >
             <Icon aria-hidden size={16} />
             {name}
-            {pathname === href && <span aria-hidden className="size-1.5 rounded-full bg-primary" />}
+            {active && <span aria-hidden className="size-1.5 rounded-full bg-primary" />}
           </Link>
         ) : (
           <button

@@ -1,6 +1,6 @@
 # Architecture
 
-OmniGuess uses one Next.js App Router application. Phase 1 renders a static development page. “System Online” is placeholder copy and does not check any backend.
+OmniGuess uses one Next.js App Router application. The homepage renders statically and activates in the browser without backend requests.
 
 ## Ownership
 
@@ -9,7 +9,7 @@ OmniGuess uses one Next.js App Router application. Phase 1 renders a static deve
 | src/app                                      | Layout, route composition, global CSS, recovery states and future Route Handlers          |
 | src/components/ui                            | shadcn/ui primitives using Base UI and Nova                                               |
 | src/components/layout, src/components/shared | Shared layout and cross-feature presentation                                              |
-| src/features                                 | Domains named game, aliens, leaderboard, auth, profile and achievements                   |
+| src/features                                 | Domains named home, game, aliens, leaderboard, auth, profile and achievements             |
 | src/config, src/constants                    | Application settings and reusable fixed values                                            |
 | src/hooks, src/stores                        | Shared React hooks and future cross-feature client state                                  |
 | src/lib                                      | Generic helpers including the existing cn export and reserved Supabase integration folder |
@@ -47,8 +47,16 @@ The root layout renders one server-side AppShell inside the existing ThemeProvid
 
 The header reads the pathname, forwards it to NavigationItems and changes a data attribute at the scroll threshold. Navigation configuration lives in src/config/navigation.ts. A null href produces a disabled control. Add a real route before enabling a destination. The profile placeholder has no auth behavior. Mobile navigation and settings share a single controlled GameDialog. Changing its contents keeps the focus trap and scroll lock in one place.
 
+## Homepage flow
+
+The server page passes DialRings as rendered SVG to HomeScreen. InteractiveDial owns the button interaction and pauses the decorative CSS animations when the document is hidden. The dial uses the existing palette and needs no canvas.
+
+HomeFlowProvider in src/components/layout connects the persistent navbar to the screen through local React context. Play, Play Now and the dial enter the activating state only from home. HomeScreen completes the transition after the slow motion preset. Reduced motion skips the delay. Back and Home reset the screen, and the new heading receives focus. Both screens use / and reloading returns to the hero. The collection screen contains only a heading and Back.
+
+## Shell preferences and effects
+
 The theme selector uses the existing theme registry and calls useTheme directly. Visual preferences are a separate browser store in src/hooks/use-visual-preferences.ts. Zustand supplies the default server snapshot, then restores a validated preference object. No user data is written to the server store. System reduced motion is observed as an external signal. Effective reduction is the logical OR of the system request and the application setting.
 
 AmbientBackground controls the presence of the static lighting and grid layers and mounts ParticleField only when movement is allowed. The canvas effect owns the animation frame, ResizeObserver and visibility listener. It preallocates 45 points, draws 12 below 640px, 25 below 1024px and 45 at larger widths. Canvas pixel density is capped at 1.5. The draw loop targets at most 30 paints per second, uses elapsed time capped at 100ms and resets its clock after tab suspension. Two translucent circles provide depth without blur filters. Theme changes refresh the resolved particle color. Cleanup cancels scheduled work and detaches listeners.
 
-The development shell preview is gated by a development-only import. Its static panels remain Server Components and its live controls are isolated in a client module. Production requests follow the not-found path.
+Development preview pages import their components statically so Next.js can validate instant navigation. Route guards return 404 outside development, and the client exports resolve to empty components in production. Its static panels remain Server Components and its live controls are isolated in a client module. Production requests follow the not-found path.

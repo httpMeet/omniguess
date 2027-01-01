@@ -1,0 +1,218 @@
+.home {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  padding: clamp(1rem, 3dvh, 2.5rem) 1rem clamp(2rem, 6dvh, 5rem);
+  text-align: center;
+}
+.hero,
+.placeholder {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+}
+.hero h1:focus,
+.placeholder h1:focus {
+  outline: none;
+}
+.title {
+  font: 700 clamp(2rem, min(6vw, 8dvh), 5rem)/1.14 var(--font-orbitron);
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.title span {
+  color: var(--primary);
+  text-shadow: 0 0 1.5rem var(--glow-subtle);
+}
+.description {
+  margin-top: clamp(0.65rem, 1.8dvh, 1.25rem);
+  font-size: clamp(1rem, 1.6vw, 1.25rem);
+  color: color-mix(in srgb, var(--foreground) 50%, var(--muted-foreground));
+  text-wrap: balance;
+}
+.instrument {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.75rem, 2.4vw, 2.5rem);
+  width: min(100%, 51rem);
+  margin-block: clamp(1.15rem, 3.7dvh, 2.75rem);
+}
+.instrument::before,
+.instrument::after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(to right, transparent, var(--primary));
+  opacity: 0.48;
+}
+.instrument::after {
+  transform: rotate(180deg);
+}
+.dial {
+  position: relative;
+  isolation: isolate;
+  width: clamp(10rem, min(42dvh, 34vw), 22.5rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.dial::before {
+  content: '';
+  position: absolute;
+  inset: 6%;
+  border-radius: 50%;
+  z-index: -1;
+  box-shadow:
+    0 1rem 2.25rem var(--background),
+    0 0 3.5rem var(--glow-subtle),
+    0 0 0.75rem var(--glow-strong);
+}
+.rings {
+  --recess: color-mix(in srgb, var(--background) 85%, black);
+  --plate: color-mix(in srgb, var(--background) 88%, var(--foreground));
+  --steel: color-mix(in srgb, var(--background) 70%, var(--foreground));
+  --edge: color-mix(in srgb, var(--background) 38%, var(--foreground));
+  --core: color-mix(in srgb, var(--background) 88%, var(--primary));
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.rotor,
+.core,
+.channels {
+  transform-origin: 0 0;
+}
+.rotor {
+  animation: spin 70s linear infinite;
+}
+.channels {
+  transform: rotate(-12deg);
+  transition: transform var(--duration-slow) var(--ease-interface);
+}
+.core {
+  transition: transform var(--duration-fast) var(--ease-interface);
+}
+.pulse {
+  animation: pulse 4s ease-in-out infinite alternate;
+}
+.charge {
+  opacity: 0;
+  transition: opacity var(--duration-normal);
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes pulse {
+  from {
+    opacity: 0.3;
+  }
+  to {
+    opacity: 0.72;
+  }
+}
+@media (hover: hover) {
+  .dial:hover .channels {
+    transform: rotate(0);
+  }
+  .dial:hover .charge {
+    opacity: 0.58;
+  }
+  .dial:hover .core {
+    transform: scale(1.055);
+  }
+}
+.dial[data-activating] {
+  cursor: default;
+}
+.dial[data-activating] .core {
+  transform: scale(0.86);
+}
+.dial[data-activating] .channels {
+  transform: rotate(30deg);
+}
+.dial[data-activating] .charge {
+  opacity: 1;
+}
+.dial[data-paused] * {
+  animation-play-state: paused;
+}
+.play {
+  min-width: min(100%, 15rem);
+  min-height: 3.5rem;
+  gap: 1.25rem;
+  font-family: var(--font-space);
+  font-size: 1.2rem;
+  font-weight: 600;
+  border-radius: var(--radius);
+  box-shadow:
+    var(--shadow-sm),
+    0 0 1.5rem var(--glow-subtle);
+}
+.play:disabled {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.placeholder {
+  gap: 2rem;
+  max-width: 55rem;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 47.99rem) {
+  .dial {
+    width: clamp(10rem, min(32dvh, 66vw), 15.625rem);
+  }
+  .title {
+    font-size: clamp(2rem, 8.7vw, 2.9rem);
+    max-width: 12em;
+  }
+  .description span {
+    display: block;
+  }
+  .instrument {
+    margin-block: clamp(1rem, 3dvh, 2rem);
+  }
+}
+@media (max-height: 40rem) {
+  .home {
+    padding-block: 0.6rem 1rem;
+  }
+  .title {
+    font-size: clamp(1.65rem, 7.7vw, 2.5rem);
+  }
+  .description {
+    font-size: 0.9375rem;
+    margin-top: 0.5rem;
+  }
+  .instrument {
+    margin-block: 0.875rem;
+  }
+  .play {
+    min-height: 3rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dial :is(.channels, .core, .rotor, .pulse) {
+    animation: none;
+    transform: none !important;
+  }
+}
+:global(html[data-reduce-motion]) .dial :is(.channels, .core, .rotor, .pulse) {
+  animation: none;
+  transform: none !important;
+}
+
+.hero:has(.dial[data-activating]) {
+  animation: depart var(--duration-fast) var(--duration-normal) ease-in forwards;
+}
+@keyframes depart {
+  to {
+    opacity: 0;
+    transform: translateY(-0.4rem);
+  }
+}
