@@ -46,7 +46,7 @@ The supplied title renders as h3. Use a custom header for a different heading le
 
 ## SelectionCard
 
-Import from `@/components/shared/selection-card`. Use a native pressed button with title, description, icon, image, badge, selected, locked, disabled and onClick. Supply non-interactive, button-safe content to image and badge. Use meaningful image alternatives or empty alt text for decoration.
+Import from `@/components/shared/selection-card`. Use a native pressed button with title, description, icon, image, badge, meta, indicator, contentClassName, selected, locked, disabled and onClick. Supply non-interactive, button-safe content to image, badge, meta and indicator. Use meaningful image alternatives or empty alt text for decoration.
 
 ```tsx
 <SelectionCard
@@ -58,7 +58,7 @@ Import from `@/components/shared/selection-card`. Use a native pressed button wi
 />
 ```
 
-A client parent owns selection. Native keyboard activation, aria-pressed and the check icon communicate state. Locked and disabled choices reject activation. Use a radio group for forms requiring exclusive radio semantics.
+A client parent owns selection. Native keyboard activation, aria-pressed and the check icon communicate state (or a custom `indicator` when supplied). Locked and disabled choices reject activation. Use a radio group for forms requiring exclusive radio semantics.
 
 ## GameInput
 

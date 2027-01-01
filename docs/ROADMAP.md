@@ -7,7 +7,7 @@
   - [x] Phase 2C — Background effects and navigation
 - [ ] Phase 03 - Homepage and collection selection
   - [x] Phase 3A - Homepage and interactive hero
-  - [ ] Phase 3B - Collection selection
+  - [x] Phase 3B - Collection selection
   - [ ] Phase 3C - Game mode selection and instructions
 - [ ] Phase 04 - Database architecture and Supabase
 - [ ] Phase 05 - Alien dataset and media management

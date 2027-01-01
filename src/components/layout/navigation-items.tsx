@@ -25,8 +25,10 @@ export function NavigationItems({
             onNavigate={(event) => {
               if (pathname === href) event.preventDefault();
               onNavigate?.();
-              if (isPlay) play();
-              else {
+              if (isPlay) {
+                play();
+                if (pathname === href && screen === 'mode') window.scrollTo(0, 0);
+              } else {
                 home();
                 if (pathname === href) window.scrollTo(0, 0);
               }

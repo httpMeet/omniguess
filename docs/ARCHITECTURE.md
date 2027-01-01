@@ -51,7 +51,19 @@ The header reads the pathname, forwards it to NavigationItems and changes a data
 
 The server page passes DialRings as rendered SVG to HomeScreen. InteractiveDial owns the button interaction and pauses the decorative CSS animations when the document is hidden. The dial uses the existing palette and needs no canvas.
 
-HomeFlowProvider in src/components/layout connects the persistent navbar to the screen through local React context. Play, Play Now and the dial enter the activating state only from home. HomeScreen completes the transition after the slow motion preset. Reduced motion skips the delay. Back and Home reset the screen, and the new heading receives focus. Both screens use / and reloading returns to the hero. The collection screen contains only a heading and Back.
+HomeFlowProvider in src/components/layout connects the persistent navbar to the screen flow through local React context without importing feature modules. It tracks `home`, `activating`, `collection` and `mode` along with `selectedCollectionId`. Play, Play Now and the dial enter the activating state from home and transition to collection selection after the slow motion preset (or immediately under reduced motion). From `mode`, navbar Play returns to collection selection. Home resets to the hero.
+
+### Collection registry and artwork
+
+Collection metadata lives in `src/features/home/config/collections.ts` typed by `src/features/home/types/collection.ts`. Each entry defines `id`, `name`, `description`, `themeId` (reusing `ThemeId`), `releaseYear` (verified premiere year or `null`), `alienCount` (`null` until dataset phase), `artwork`, `displayOrder`, `isCombined` and `isAvailable`. Collection accents reuse centralized `--palette-*` CSS variables from `src/styles/themes.css` via `data-collection` selectors inside `home.module.css`.
+
+`CollectionArtwork` uses Next.js `Image` (`object-fit: contain`, intrinsic dimensions, responsive `sizes`) to render the supplied WebP assets under `public/images/collections/` while preserving original aspect ratios, transparency and colors. If an image fails to load, it gracefully falls back to the original inline vector SVG illustration matching `fallbackId`.
+
+### Contextual theme and browser history
+
+`HomeScreen` owns contextual theme synchronization, calling `setCollectionTheme(collection.themeId)` when a collection is selected and `setCollectionTheme(null)` when returning to collection selection, returning home, or unmounting. Manual theme preferences are never overwritten via `setTheme()`.
+
+Screen transitions synchronize with `window.history.pushState` / `replaceState` using a validated `{ omniScreen, omniCollection }` state object without duplicate entries or full-page reloads. `popstate` events restore validated states and update contextual theme and focus accordingly. Returning from the game mode placeholder restores focus to the previously selected collection card.
 
 ## Shell preferences and effects
 

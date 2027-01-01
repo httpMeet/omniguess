@@ -8,8 +8,11 @@ type Props = Omit<ComponentProps<'button'>, 'children' | 'title'> & {
   icon?: LucideIcon;
   image?: ReactNode;
   badge?: ReactNode;
+  meta?: ReactNode;
+  indicator?: ReactNode;
   selected?: boolean;
   locked?: boolean;
+  contentClassName?: string;
 };
 
 export function SelectionCard({
@@ -18,12 +21,16 @@ export function SelectionCard({
   icon: Icon,
   image,
   badge,
+  meta,
+  indicator,
   selected = false,
   locked,
   disabled,
   className,
+  contentClassName,
   ...props
 }: Props) {
+  const showHeaderRow = Boolean(Icon || badge || locked || (selected && !indicator));
   return (
     <button
       type="button"
@@ -36,20 +43,27 @@ export function SelectionCard({
       )}
     >
       {image}
-      <span className="flex w-full flex-wrap items-center gap-2">
-        {Icon && <Icon aria-hidden className="size-6 text-highlight" />}
-        {badge}
-        {locked ? (
-          <span className="ml-auto flex items-center gap-1 text-xs">
-            <LockKeyhole aria-hidden size={15} />
-            Locked
+      <span className={cn('flex min-w-0 flex-1 flex-col gap-3', contentClassName)}>
+        {showHeaderRow && (
+          <span className="flex w-full flex-wrap items-center gap-2">
+            {Icon && <Icon aria-hidden className="size-6 text-highlight" />}
+            {badge}
+            {locked ? (
+              <span className="ml-auto flex items-center gap-1 text-xs">
+                <LockKeyhole aria-hidden size={15} />
+                Locked
+              </span>
+            ) : (
+              selected &&
+              !indicator && <CheckCircle2 aria-hidden className="ml-auto size-5 text-highlight" />
+            )}
           </span>
-        ) : (
-          selected && <CheckCircle2 aria-hidden className="ml-auto size-5 text-highlight" />
         )}
+        <span className="type-h3">{title}</span>
+        <span className="type-body-sm text-muted-foreground">{description}</span>
+        {meta}
       </span>
-      <span className="type-h3">{title}</span>
-      <span className="type-body-sm text-muted-foreground">{description}</span>
+      {indicator}
     </button>
   );
 }

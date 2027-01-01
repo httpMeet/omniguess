@@ -5,16 +5,11 @@
   padding: clamp(1rem, 3dvh, 2.5rem) 1rem clamp(2rem, 6dvh, 5rem);
   text-align: center;
 }
-.hero,
-.placeholder {
+.hero {
   display: flex;
   min-width: 0;
   flex-direction: column;
   align-items: center;
-}
-.hero h1:focus,
-.placeholder h1:focus {
-  outline: none;
 }
 .title {
   font: 700 clamp(2rem, min(6vw, 8dvh), 5rem)/1.14 var(--font-orbitron);
@@ -158,10 +153,637 @@
   background: var(--primary);
   color: var(--primary-foreground);
 }
-.placeholder {
-  gap: 2rem;
-  max-width: 55rem;
-  overflow-wrap: anywhere;
+.home[data-view='collection'] {
+  align-items: start;
+  padding-top: clamp(0.5rem, 2dvh, 1.5rem);
+  padding-bottom: clamp(2rem, 5dvh, 4rem);
+}
+.hero h1:focus,
+.collectionTitle:focus {
+  outline: none;
+}
+
+/* Collection accent tokens reuse centralized palette vars from src/styles/themes.css */
+:is(.collectionCard, .modePlaceholder)[data-collection='classic'] {
+  --collection-accent: var(--palette-classic);
+}
+:is(.collectionCard, .modePlaceholder)[data-collection='alien-force'] {
+  --collection-accent: var(--palette-alien-force);
+}
+:is(.collectionCard, .modePlaceholder)[data-collection='ultimate-alien'] {
+  --collection-accent: var(--palette-ultimate-alien);
+}
+:is(.collectionCard, .modePlaceholder)[data-collection='omniverse'] {
+  --collection-accent: var(--palette-omniverse);
+}
+:is(.collectionCard, .modePlaceholder)[data-collection='master-control'] {
+  --collection-accent: var(--palette-master-control);
+}
+
+/* Collection selection screen */
+.collectionScreen {
+  display: flex;
+  width: min(100%, var(--container-content));
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(1rem, 2.4vw, 1.75rem);
+  padding-inline: clamp(0rem, 1vw, 1rem);
+  text-align: center;
+}
+.collectionHeader {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+.backRow {
+  display: flex;
+  width: 100%;
+  justify-content: flex-start;
+  margin-bottom: 0.125rem;
+}
+.backButton {
+  min-height: 2.5rem;
+  color: var(--muted-foreground);
+}
+.backButton:hover {
+  color: var(--foreground);
+}
+.collectionTitle {
+  font: 700 clamp(1.75rem, 4.2vw, 3rem) / 1.12 var(--font-orbitron);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.collectionSubtitle {
+  max-width: 40rem;
+  font-size: clamp(0.9375rem, 1.4vw, 1.125rem);
+  color: var(--muted-foreground);
+  text-wrap: balance;
+}
+
+/* Responsive grids: 1 col mobile -> 2 col tablet -> 4 col desktop */
+.collectionGrid {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(0.75rem, 1.6vw, 1.25rem);
+}
+.collectionGridItem {
+  display: flex;
+  min-width: 0;
+}
+.masterControlWrapper {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+}
+
+/* Collection cards (shared vertical/horizontal base built on SelectionCard) */
+.collectionCard {
+  --collection-accent: var(--primary);
+  --art-recess: color-mix(in srgb, var(--background) 86%, black);
+  --art-plate: color-mix(in srgb, var(--background) 82%, var(--foreground));
+  --art-steel: color-mix(in srgb, var(--background) 66%, var(--foreground));
+  --art-edge: color-mix(in srgb, var(--background) 38%, var(--foreground));
+
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.875rem;
+  border-radius: calc(var(--radius) * 1.4);
+  border-color: color-mix(in srgb, var(--collection-accent) 28%, var(--border));
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--collection-accent) 6%, var(--surface)) 0%,
+    var(--surface) 48%,
+    color-mix(in srgb, var(--background) 60%, var(--surface)) 100%
+  );
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    transform var(--duration-normal) var(--ease-interface),
+    border-color var(--duration-normal) var(--ease-interface),
+    box-shadow var(--duration-normal) var(--ease-interface),
+    background-color var(--duration-normal) var(--ease-interface);
+}
+.collectionCard::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    ellipse 85% 65% at 50% 0%,
+    color-mix(in srgb, var(--collection-accent) 18%, transparent),
+    transparent 70%
+  );
+  transition: opacity var(--duration-normal) var(--ease-interface);
+}
+.collectionCard:enabled:hover,
+.collectionCard:focus-visible {
+  transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--collection-accent) 76%, var(--foreground));
+  box-shadow:
+    0 12px 28px -8px color-mix(in srgb, var(--background) 80%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--collection-accent) 42%, transparent),
+    0 0 24px -4px color-mix(in srgb, var(--collection-accent) 32%, transparent);
+}
+.collectionCard:enabled:hover::before,
+.collectionCard:focus-visible::before {
+  opacity: 1;
+}
+.collectionCard:focus-visible {
+  outline: 2px solid var(--collection-accent);
+  outline-offset: 3px;
+}
+.collectionCard:enabled:active {
+  transform: translateY(-1px) scale(0.985);
+  border-color: var(--collection-accent);
+  box-shadow:
+    0 0 0 1px var(--collection-accent),
+    0 0 28px -2px color-mix(in srgb, var(--collection-accent) 45%, transparent);
+}
+.collectionCard[data-activating] {
+  transform: scale(0.985);
+  border-color: var(--collection-accent);
+  box-shadow:
+    0 0 0 1px var(--collection-accent),
+    0 0 36px 0 color-mix(in srgb, var(--collection-accent) 55%, transparent);
+  opacity: 1;
+}
+.collectionCard[data-activating]::before {
+  opacity: 1;
+}
+.collectionCard:disabled:not([data-activating]) {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Artwork frames, WebP images & restrained motion */
+.artworkFrame {
+  position: relative;
+  display: flex;
+  width: 6rem;
+  min-width: 6rem;
+  height: 5.5rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius);
+  background: radial-gradient(
+    ellipse 72% 72% at center,
+    color-mix(in srgb, var(--collection-accent) 20%, transparent) 0%,
+    color-mix(in srgb, var(--collection-accent) 6%, transparent) 48%,
+    transparent 76%
+  );
+  flex-shrink: 0;
+  transition: background var(--duration-normal) var(--ease-interface);
+}
+.artworkImage {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 96%;
+  max-height: 96%;
+  object-fit: contain;
+  user-select: none;
+  filter: drop-shadow(0 6px 14px color-mix(in srgb, var(--background) 82%, transparent));
+  transition:
+    transform var(--duration-normal) var(--ease-interface),
+    filter var(--duration-normal) var(--ease-interface);
+  animation: art-float 5.2s ease-in-out infinite;
+}
+.collectionCard[data-collection='alien-force'] .artworkImage {
+  animation-delay: -1.3s;
+}
+.collectionCard[data-collection='ultimate-alien'] .artworkImage {
+  animation-delay: -2.6s;
+}
+.collectionCard[data-collection='omniverse'] .artworkImage {
+  animation-delay: -3.9s;
+}
+.collectionCard[data-collection='master-control'] .artworkImage {
+  animation-duration: 6s;
+  animation-delay: -0.8s;
+}
+@keyframes art-float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -4px;
+  }
+}
+.collectionCard:enabled:hover .artworkFrame,
+.collectionCard:focus-visible .artworkFrame,
+.collectionCard[data-activating] .artworkFrame {
+  background: radial-gradient(
+    ellipse 78% 78% at center,
+    color-mix(in srgb, var(--collection-accent) 30%, transparent) 0%,
+    color-mix(in srgb, var(--collection-accent) 10%, transparent) 52%,
+    transparent 78%
+  );
+}
+.collectionCard:enabled:hover .artworkImage,
+.collectionCard:focus-visible .artworkImage {
+  transform: scale(1.06);
+  filter: drop-shadow(0 8px 18px color-mix(in srgb, var(--background) 85%, transparent))
+    drop-shadow(0 0 12px color-mix(in srgb, var(--collection-accent) 26%, transparent));
+}
+.collectionCard[data-activating] .artworkImage {
+  transform: scale(1.08);
+  filter: drop-shadow(0 8px 20px color-mix(in srgb, var(--background) 85%, transparent))
+    drop-shadow(0 0 18px color-mix(in srgb, var(--collection-accent) 44%, transparent));
+}
+.artworkSvg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transition: transform var(--duration-slow) var(--ease-interface);
+}
+.artMechanism,
+.artCore,
+.artOrbitOuter,
+.artOrbitInner {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform var(--duration-slow) var(--ease-interface);
+}
+.artGlow {
+  opacity: 0.58;
+  transition: opacity var(--duration-normal) var(--ease-interface);
+}
+.collectionCard:enabled:hover .artworkSvg,
+.collectionCard:focus-visible .artworkSvg {
+  transform: scale(1.055);
+}
+.collectionCard:enabled:hover .artGlow,
+.collectionCard:focus-visible .artGlow,
+.collectionCard[data-activating] .artGlow {
+  opacity: 0.95;
+}
+.collectionCard:enabled:hover .artMechanism,
+.collectionCard:focus-visible .artMechanism {
+  transform: rotate(12deg);
+}
+.collectionCard:enabled:hover .artCore,
+.collectionCard:focus-visible .artCore {
+  transform: scale(1.08);
+}
+.collectionCard:enabled:hover .artOrbitOuter,
+.collectionCard:focus-visible .artOrbitOuter {
+  transform: rotate(6deg) scale(1.03);
+}
+.collectionCard:enabled:hover .artOrbitInner,
+.collectionCard:focus-visible .artOrbitInner {
+  transform: rotate(-8deg);
+}
+.collectionCard[data-activating] .artCore {
+  transform: scale(1.18);
+}
+.collectionCard[data-activating] .artMechanism {
+  transform: rotate(35deg);
+}
+
+/* Text & metadata inside card */
+.collectionContent {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+}
+.collectionContent :global(.type-h3) {
+  font-family: var(--font-space);
+  font-size: clamp(1rem, 1.5vw, 1.2rem);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--foreground);
+}
+.collectionContent :global(.type-body-sm) {
+  font-size: clamp(0.8125rem, 1.1vw, 0.875rem);
+  line-height: 1.42;
+  color: var(--muted-foreground);
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+.collectionMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  margin-top: 0.125rem;
+}
+.metaChip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid color-mix(in srgb, var(--collection-accent) 42%, var(--border));
+  background: color-mix(in srgb, var(--collection-accent) 12%, transparent);
+  font-family: var(--font-geist-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: color-mix(in srgb, var(--collection-accent) 55%, var(--foreground));
+  white-space: nowrap;
+}
+.allErasBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.625rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid color-mix(in srgb, var(--collection-accent) 58%, var(--foreground));
+  background: color-mix(in srgb, var(--collection-accent) 18%, transparent);
+  font-family: var(--font-geist-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--collection-accent) 38%, var(--foreground));
+  white-space: nowrap;
+}
+
+/* Selection indicator */
+.selectionIndicator {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+  color: color-mix(in srgb, var(--collection-accent) 55%, var(--foreground));
+  font-family: var(--font-space);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  transition: color var(--duration-normal) var(--ease-interface);
+}
+.indicatorLabel {
+  display: none;
+}
+.indicatorIcon {
+  width: 1.125rem;
+  height: 1.125rem;
+  transition: transform var(--duration-normal) var(--ease-interface);
+}
+.collectionCard:enabled:hover .indicatorIcon,
+.collectionCard:focus-visible .indicatorIcon {
+  transform: translateX(4px);
+}
+.collectionCard:enabled:hover .selectionIndicator,
+.collectionCard:focus-visible .selectionIndicator,
+.collectionCard[data-activating] .selectionIndicator {
+  color: var(--collection-accent);
+}
+
+/* Master Control featured horizontal card */
+.masterControlCard {
+  border-color: color-mix(in srgb, var(--collection-accent) 44%, var(--border));
+  background:
+    radial-gradient(
+      ellipse 52% 110% at 16% 50%,
+      color-mix(in srgb, var(--collection-accent) 18%, transparent),
+      transparent 72%
+    ),
+    linear-gradient(
+      120deg,
+      color-mix(in srgb, var(--collection-accent) 11%, var(--surface)) 0%,
+      var(--surface) 45%,
+      color-mix(in srgb, var(--collection-accent) 6%, var(--surface-elevated)) 100%
+    );
+  box-shadow:
+    var(--shadow-md),
+    0 0 28px -12px color-mix(in srgb, var(--collection-accent) 42%, transparent);
+}
+.masterArtworkFrame {
+  width: 6.5rem;
+  min-width: 6.5rem;
+  height: 6rem;
+}
+.masterArtworkImage {
+  max-width: 100%;
+  max-height: 100%;
+}
+.masterArtworkSvg {
+  width: 100%;
+  height: 100%;
+}
+
+/* Game mode placeholder */
+.modePlaceholder {
+  --collection-accent: var(--primary);
+  --art-recess: color-mix(in srgb, var(--background) 86%, black);
+  --art-plate: color-mix(in srgb, var(--background) 82%, var(--foreground));
+  --art-steel: color-mix(in srgb, var(--background) 66%, var(--foreground));
+  --art-edge: color-mix(in srgb, var(--background) 38%, var(--foreground));
+
+  display: flex;
+  width: min(100%, 42rem);
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(1rem, 2.5dvh, 1.75rem);
+  text-align: center;
+}
+.modeArtworkFrame {
+  display: flex;
+  width: clamp(12.5rem, 32vw, 17.5rem);
+  height: clamp(11rem, 26vw, 14.5rem);
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse 70% 70% at center,
+    color-mix(in srgb, var(--collection-accent) 22%, transparent) 0%,
+    transparent 74%
+  );
+}
+.modePlaceholder[data-collection='master-control'] .modeArtworkFrame {
+  width: clamp(14.5rem, 38vw, 21rem);
+  height: clamp(13rem, 32vw, 17.5rem);
+}
+.modeCollectionMeta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  font-family: var(--font-space);
+  font-size: clamp(1rem, 1.6vw, 1.25rem);
+  font-weight: 600;
+  color: color-mix(in srgb, var(--collection-accent) 45%, var(--foreground));
+}
+
+/* Small mobile refinements (<= 359px) */
+@media (max-width: 22.49rem) {
+  .collectionCard {
+    gap: 0.625rem;
+    padding: 0.75rem;
+  }
+  .artworkFrame {
+    width: 5.125rem;
+    min-width: 5.125rem;
+    height: 4.875rem;
+  }
+  .masterArtworkFrame {
+    width: 5.5rem;
+    min-width: 5.5rem;
+    height: 5.25rem;
+  }
+}
+
+/* Tablet (>= 640px): 2-column vertical primary cards, wide horizontal Master Control */
+@media (min-width: 40rem) {
+  .collectionGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .collectionCard:not(.masterControlCard) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.875rem;
+    padding: 1.25rem 1.125rem 1rem;
+    text-align: center;
+  }
+  .collectionCard:not(.masterControlCard) .artworkFrame {
+    width: 100%;
+    min-width: 0;
+    height: 10rem;
+    max-width: 15rem;
+    margin-inline: auto;
+  }
+  .collectionCard[data-collection='classic'] .artworkImage {
+    max-height: 86%;
+  }
+  .collectionCard[data-collection='alien-force'] .artworkImage {
+    max-height: 98%;
+  }
+  .collectionCard[data-collection='ultimate-alien'] .artworkImage {
+    max-height: 94%;
+  }
+  .collectionCard[data-collection='omniverse'] .artworkImage {
+    max-height: 94%;
+  }
+  .collectionCard:not(.masterControlCard) .collectionContent {
+    align-items: center;
+    gap: 0.45rem;
+  }
+  .collectionCard:not(.masterControlCard) .collectionMeta {
+    justify-content: center;
+    margin-top: auto;
+    padding-top: 0.35rem;
+  }
+  .collectionCard:not(.masterControlCard) .selectionIndicator {
+    width: 100%;
+    padding-top: 0.625rem;
+    border-top: 1px solid color-mix(in srgb, var(--collection-accent) 18%, var(--border));
+  }
+  .indicatorLabel {
+    display: inline;
+  }
+  .masterControlCard {
+    padding: 1rem 1.5rem;
+    gap: 1.25rem;
+  }
+  .masterArtworkFrame {
+    width: 12rem;
+    min-width: 12rem;
+    height: 9.75rem;
+  }
+  .masterControlCard .selectionIndicator {
+    padding-inline: 0.875rem;
+    padding-block: 0.5rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid color-mix(in srgb, var(--collection-accent) 44%, var(--border));
+    background: color-mix(in srgb, var(--collection-accent) 12%, transparent);
+    white-space: nowrap;
+  }
+}
+
+/* Desktop (>= 1024px): 4 equal-width primary cards in one row */
+@media (min-width: 64rem) {
+  .collectionGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .collectionCard:not(.masterControlCard) .artworkFrame {
+    height: 10.5rem;
+  }
+  .masterControlCard {
+    padding: 1rem 2rem;
+    gap: 1.75rem;
+  }
+  .masterArtworkFrame {
+    width: 15.5rem;
+    min-width: 15.5rem;
+    height: 10.75rem;
+  }
+  .masterControlContent :global(.type-h3) {
+    font-size: 1.5rem;
+  }
+  .masterControlContent :global(.type-body-sm) {
+    font-size: 0.95rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collectionCard,
+  .collectionCard::before,
+  .artworkFrame,
+  .artworkImage,
+  .artworkSvg,
+  .artMechanism,
+  .artCore,
+  .artOrbitOuter,
+  .artOrbitInner,
+  .artGlow,
+  .indicatorIcon {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+    translate: none !important;
+  }
+  .collectionCard:enabled:hover,
+  .collectionCard:focus-visible,
+  .collectionCard:enabled:active,
+  .collectionCard[data-activating] {
+    transform: none !important;
+  }
+}
+:global(html[data-reduce-motion])
+  :is(
+    .collectionCard,
+    .collectionCard::before,
+    .artworkFrame,
+    .artworkImage,
+    .artworkSvg,
+    .artMechanism,
+    .artCore,
+    .artOrbitOuter,
+    .artOrbitInner,
+    .artGlow,
+    .indicatorIcon
+  ) {
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+  translate: none !important;
+}
+:global(html[data-reduce-motion]) .collectionCard:enabled:hover,
+:global(html[data-reduce-motion]) .collectionCard:focus-visible,
+:global(html[data-reduce-motion]) .collectionCard:enabled:active,
+:global(html[data-reduce-motion]) .collectionCard[data-activating] {
+  transform: none !important;
 }
 @media (max-width: 47.99rem) {
   .dial {
@@ -205,14 +827,4 @@
 :global(html[data-reduce-motion]) .dial :is(.channels, .core, .rotor, .pulse) {
   animation: none;
   transform: none !important;
-}
-
-.hero:has(.dial[data-activating]) {
-  animation: depart var(--duration-fast) var(--duration-normal) ease-in forwards;
-}
-@keyframes depart {
-  to {
-    opacity: 0;
-    transform: translateY(-0.4rem);
-  }
 }
