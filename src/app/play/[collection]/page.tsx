@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { collections, getCollectionById, isCollectionId } from '@/features/home/config/collections';
-import { GameModePlaceholder } from '@/features/home/components/game-mode-placeholder';
+import { GameModeScreen } from '@/features/game/components/game-mode-screen';
 
 export const instant = false;
 
@@ -20,7 +20,7 @@ export async function generateMetadata({
   }
   const collection = getCollectionById(slug);
   return {
-    title: `${collection.name} — OmniGuess`,
+    title: `${collection.name} — Choose Game Mode — OmniGuess`,
     description: collection.description,
   };
 }
@@ -35,5 +35,5 @@ export default async function CollectionModePage({
     notFound();
   }
   const collection = getCollectionById(slug);
-  return <GameModePlaceholder collection={collection} />;
+  return <GameModeScreen collection={collection} />;
 }

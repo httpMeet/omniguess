@@ -5,10 +5,10 @@
   - [x] Phase 2A — Design tokens and themes
   - [x] Phase 2B — Reusable UI components
   - [x] Phase 2C — Background effects and navigation
-- [ ] Phase 03 - Homepage and collection selection
+- [x] Phase 03 - Homepage and collection selection
   - [x] Phase 3A - Homepage and interactive hero
   - [x] Phase 3B - Collection selection (incl. Phase 3B.2 artwork & Phase 3B.3 App Router routes)
-  - [ ] Phase 3C - Game mode selection and instructions
+  - [x] Phase 3C - Game mode selection and instructions
 - [ ] Phase 04 - Database architecture and Supabase
 - [ ] Phase 05 - Alien dataset and media management
 - [ ] Phase 06 - Guessing game engine

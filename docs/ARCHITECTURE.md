@@ -53,7 +53,8 @@ The application uses dedicated Next.js App Router routes with the URL as the sin
 
 - `/` — Server Component rendering `HomeScreen` with the server-rendered `DialRings` SVG.
 - `/play` — Server Component rendering `CollectionScreen` directly.
-- `/play/[collection]` — Server Component using `generateStaticParams` for the five registered collections (`classic`, `alien-force`, `ultimate-alien`, `omniverse`, `master-control`). Invalid slugs call `notFound()` to render the themed 404 UI. Exports `export const instant = false` to satisfy Next.js 16 Cache Components validation for dynamic `params`.
+- `/play/[collection]` — Server Component using `generateStaticParams` for the five registered collections (`classic`, `alien-force`, `ultimate-alien`, `omniverse`, `master-control`) and rendering `GameModeScreen`. Invalid slugs call `notFound()`. Exports `export const instant = false` to satisfy Next.js 16 Cache Components validation for dynamic `params`.
+- `/play/[collection]/[mode]` — Server Component using `generateStaticParams` for all ten valid combinations of collections and modes (`daily`, `unlimited`), rendering `GameplayPlaceholder`. Invalid collection or mode slugs call `notFound()`. Exports `export const instant = false`.
 
 The persistent `AppShell`, `FloatingNavbar`, `AmbientBackground`, `ParticleField`, and `ThemeProvider` remain mounted across client navigations. Navbar active states derive purely from `usePathname()`: `Home` is active on `/`, and `Play` is active on `/play` and all `/play/*` routes.
 
@@ -67,7 +68,11 @@ Collection metadata lives in `src/features/home/config/collections.ts` typed by 
 
 ### Contextual theme integration
 
-`themeScript` in `src/config/themes.ts` resolves the initial root `data-theme` before paint from `localStorage` (`omniguess.theme`) when present, otherwise from the current pathname (`/play/<collection>` -> `<collection>`). Manual preferences always take precedence. Each client view calls `setCollectionTheme()` on mount (`null` on `/` and `/play`, `collection.themeId` on `/play/[collection]`) without writing to manual preferences or calling `setTheme()`.
+`themeScript` in `src/config/themes.ts` resolves the initial root `data-theme` before paint from `localStorage` (`omniguess.theme`) when present, otherwise from the second URL segment on `/play/<collection>` and `/play/<collection>/<mode>`. Manual preferences always take precedence. Each client view calls `setCollectionTheme()` on mount (`null` on `/` and `/play`, `collection.themeId` on `/play/[collection]` and `/play/[collection]/[mode]`) without writing to manual preferences or calling `setTheme()`.
+
+### Game rules configuration
+
+Finalized rules and configurable defaults live in `src/features/game/config/game-rules.ts` and are documented in [docs/GAME_RULES.md](GAME_RULES.md). The daily UTC reset countdown in `src/features/game/components/daily-reset-countdown.tsx` is informational only and recalculates from `Date.now()` each second without drift or hydration mismatch.
 
 ## Shell preferences and effects
 

@@ -52,7 +52,13 @@ function VisualSettings() {
   );
 }
 
-export function SettingsDialog({ pathname }: { pathname: string }) {
+export function SettingsDialog({
+  pathname,
+  onHowToPlay,
+}: {
+  pathname: string;
+  onHowToPlay?: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false);
   const settings = useRef<HTMLDivElement>(null);
@@ -86,7 +92,11 @@ export function SettingsDialog({ pathname }: { pathname: string }) {
     >
       {menu ? (
         <div className="space-y-3">
-          <NavigationItems pathname={pathname} onNavigate={() => change(false)} />
+          <NavigationItems
+            pathname={pathname}
+            onNavigate={() => change(false)}
+            onHowToPlay={onHowToPlay}
+          />
           <div className="border-t pt-3">
             <GameButton
               fullWidth
